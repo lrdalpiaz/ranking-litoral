@@ -66,7 +66,7 @@ const calculateStanding = (players, matches) => {
                 const p1Win = (parseInt(m.set1.p1) > parseInt(m.set1.p2) && parseInt(m.set2.p1) > parseInt(m.set2.p2)) || parseInt(m.set3.p1) > parseInt(m.set3.p2);
                 // user email
                 const winner = p1Win ? m.player1Id.email : m.player2Id.email;
-                return winner === a.name ? -1 : 1;
+                return winner === a.email ? -1 : 1;
             }
         }
 

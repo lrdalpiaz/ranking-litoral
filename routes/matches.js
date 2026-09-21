@@ -161,6 +161,37 @@ router.post('/update/:id', async (req, res) => {
     try {
         const matchId = req.params.id;
         
+        // DETECTOR DE RESET: Se os campos principais vierem em branco do formulário
+        const isReset = req.body.s1p1 === "" && req.body.s1p2 === "" && req.body.s2p1 === "" && req.body.s2p2 === "";
+
+        if (isReset) {
+            // 1. Busca os dados atuais da partida para avaliar as travas de segurança
+            const currentMatch = await Match.findById(matchId);
+            if (!currentMatch) return res.status(404).send("Partida não encontrada.");
+
+            // 🛑 TRAVA DE SEGURANÇA BLOQUEANTE: Se for Playoff (mata-mata), impede terminantemente o reset automático
+            if (currentMatch.isPlayoff) {
+                return res.status(400).send(`
+                    <script>
+                        alert("⚠️ Bloqueado: Partidas de Playoff (Mata-Mata) não podem ser resetadas automaticamente para evitar a quebra do chaveamento das próximas fases.");
+                        window.location.href = document.referrer;
+                    </script>
+                `);
+            }
+
+            // 2. Executa o Reset (Apenas para Fase de Grupos) limpando os sets e voltando para "não jogada"
+            await Match.findByIdAndUpdate(matchId, {
+                set1: { p1: null, p2: null },
+                set2: { p1: null, p2: null },
+                set3: { p1: null, p2: null },
+                played: false
+            });
+
+            // 3. Redirecionamento inteligente do Reset para a fase de grupos
+            const urlParams = new URLSearchParams(req.headers.referer ? new URL(req.headers.referer).search : "");
+            const activeGroup = urlParams.get('group') || currentMatch.groupNumber || "1";
+            return res.redirect(`/matches/pending?tournamentId=${currentMatch.tournamentId}&class=${currentMatch.className}&group=${activeGroup}`);
+        }
         // 1. Captura os dados do formulário (converta para número para não dar NaN)
         const s1p1 = parseInt(req.body.s1p1) || 0;
         const s1p2 = parseInt(req.body.s1p2) || 0;
