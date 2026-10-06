@@ -36,7 +36,7 @@ block content
               //- display: flex com gap: 0px transforma a lista em uma barra contínua sem quebras
               ul.nav.nav-pills#classTabs(role="tablist" style="height: 38px; display: flex; gap: 0px; border-radius: 6px; overflow: hidden; background-color: #f8f9fa; border: 1px solid #dee2e6;")
                 - var activeClassSet = false
-                each cls in ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+                each cls in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
                   - var hasData = tournamentData && tournamentData[cls] && Object.keys(tournamentData[cls]).length > 0
                   - var isFirst = !activeClassSet && hasData
                   if isFirst
@@ -58,7 +58,7 @@ block content
     //- CONTEÚDO DAS TABELAS
     - var activePaneSet = false
     .tab-content.mt-4(data-aos="fade-up" data-aos-delay="200")
-      each cls in ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+      each cls in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
         - var hasData = tournamentData && tournamentData[cls] && Object.keys(tournamentData[cls]).length > 0
         - var isFirstPane = !activePaneSet && hasData
         if isFirstPane
