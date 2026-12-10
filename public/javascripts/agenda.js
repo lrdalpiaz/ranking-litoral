@@ -97,7 +97,7 @@
   function render(matches) {
     state.matches = new Map(matches.map((m) => [String(m._id), m]));
     if (!matches.length) {
-      list.innerHTML = '<p class="text-center text-muted py-5">Nenhum jogo para esta seleção.</p>';
+      list.innerHTML = emptyStateHtml();
       return;
     }
     let round = null;
@@ -107,6 +107,32 @@
       html += cardHtml(m);
     }
     list.innerHTML = html;
+  }
+
+  function emptyStateHtml() {
+    return `
+      <div class="empty-state">
+        <i class="bi bi-calendar-x" aria-hidden="true"></i>
+        <p class="empty-title">Nenhum jogo na Classe ${esc(root.dataset.class)}, Grupo ${esc(root.dataset.group)}</p>
+        <p class="empty-hint">Escolha outra classe ou grupo nos filtros acima.</p>
+      </div>`;
+  }
+
+  function showLoading() {
+    list.setAttribute('aria-busy', 'true');
+    const card = '<div class="skeleton-card" aria-hidden="true"><div class="sk-line"></div><div class="sk-line short"></div></div>';
+    list.innerHTML = `<div class="skeleton-week" aria-hidden="true"></div>${card.repeat(3)}<span class="visually-hidden">Carregando jogos…</span>`;
+  }
+
+  function showLoadError(retry) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <i class="bi bi-wifi-off" aria-hidden="true"></i>
+        <p class="empty-title">Não foi possível carregar os jogos</p>
+        <p class="empty-hint">Verifique a conexão e tente de novo.</p>
+        <button type="button" class="btn btn-sm btn-outline-success mt-1" data-retry>Tentar de novo</button>
+      </div>`;
+    list.querySelector('[data-retry]').addEventListener('click', retry);
   }
 
   function replaceCard(id) {
@@ -182,18 +208,26 @@
     const errorEl = editor.querySelector('[data-error]');
     const check = ScoreRules.validateResult(data); // o servidor valida de novo
     if (!check.ok) { errorEl.textContent = check.error; return; }
+    const saveBtn = editor.querySelector('[data-action="save"]');
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Salvando…';
+    const restoreBtn = () => { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="bi bi-check-lg me-1" aria-hidden="true"></i>Salvar'; };
     try {
       const res = await fetch(`/matches/update/${id}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
       });
       const result = await res.json().catch(() => ({}));
-      if (!res.ok || !result.success) { errorEl.textContent = result.error || 'Erro ao salvar.'; return; }
+      if (!res.ok || !result.success) { errorEl.textContent = result.error || 'Erro ao salvar.'; restoreBtn(); return; }
       const match = state.matches.get(id);
       const saved = result.match;
       Object.assign(match, { set1: saved.set1, set2: saved.set2, set3: saved.set3, result: saved.result, played: saved.played });
       replaceCard(id);
+      const updated = document.getElementById(`match-${id}`);
+      if (updated) updated.classList.add('just-saved');
+      showToast(`Resultado salvo: ${playerName(match.player1Id, 'Jogador 1')} x ${playerName(match.player2Id, 'Jogador 2')}`);
     } catch (err) {
       errorEl.textContent = 'Erro de comunicação ao salvar.';
+      restoreBtn();
     }
   }
 
@@ -201,18 +235,22 @@
   async function filterMatches(newClass, newGroup) {
     const cls = newClass || root.dataset.class;
     const grp = newGroup || root.dataset.group;
+    updateFilterButtons(cls, grp);
+    showLoading();
     try {
       const res = await fetch(`/matches/filter?tournamentId=${encodeURIComponent(state.tournamentId)}&class=${encodeURIComponent(cls)}&group=${encodeURIComponent(grp)}`);
       const data = await res.json();
-      if (!data.matches) return;
+      if (!res.ok || !data.matches) throw new Error(data.error || 'Falha ao carregar');
       root.dataset.class = cls;
       root.dataset.group = grp;
-      updateFilterButtons(cls, grp);
       render(data.matches);
       const url = `/matches/pending?tournamentId=${state.tournamentId}&class=${cls}&group=${grp}`;
       window.history.pushState({ path: url }, '', url);
     } catch (err) {
       console.error('Erro ao filtrar:', err);
+      showLoadError(() => filterMatches(cls, grp));
+    } finally {
+      list.removeAttribute('aria-busy');
     }
   }
 
@@ -236,15 +274,15 @@
   // ---------- Boletim semanal ----------
   async function exportWeeklyBulletin(el) {
     if (!state.adminPhone) {
-      alert('O seu cadastro de administrador não possui um número de telefone cadastrado.');
+      showToast('Cadastre um telefone no seu perfil de administrador para enviar o boletim.', 'error');
       return;
     }
     try {
       const res = await fetch(`/matches/admin/export-week/${encodeURIComponent(el.dataset.round)}?tournamentId=${encodeURIComponent(state.tournamentId)}`);
       const result = await res.json();
-      if (!result.success) { alert('Erro ao buscar jogos: ' + result.error); return; }
+      if (!result.success) { showToast('Erro ao buscar jogos: ' + result.error, 'error'); return; }
       const bulletin = result.bulletin;
-      if (Object.keys(bulletin).length === 0) { alert('Nenhum confronto localizado nesta semana para exportação.'); return; }
+      if (Object.keys(bulletin).length === 0) { showToast('Nenhum jogo nesta semana para enviar.', 'info'); return; }
       let text = `Jogos até ${el.dataset.deadline}:\n`;
       for (const [className, matches] of Object.entries(bulletin)) {
         text += `\n*${className}*\n`;
@@ -253,7 +291,7 @@
       window.open(`https://wa.me/55${state.adminPhone}?text=${encodeURIComponent(text)}`, '_blank');
     } catch (err) {
       console.error(err);
-      alert('Erro técnico de comunicação ao gerar o boletim.');
+      showToast('Erro de comunicação ao gerar o boletim.', 'error');
     }
   }
 

@@ -112,4 +112,12 @@ block content
       outcome.addEventListener('change', sync);
       sync();
       wireAutoAdvance(grid);
+      // Aviso na próxima página (agenda/playoffs) depois de salvar; se voltou com erro, descarta
+      if (window.sessionStorage) {
+        if (document.querySelector('.alert-danger')) sessionStorage.removeItem('rt-flash');
+        document.getElementById('score-form').addEventListener('submit', (e) => {
+          const isReset = e.submitter && e.submitter.value === 'reset';
+          sessionStorage.setItem('rt-flash', JSON.stringify({ message: isReset ? 'Resultado zerado' : 'Resultado salvo', variant: 'success' }));
+        });
+      }
     })();

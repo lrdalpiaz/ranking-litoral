@@ -67,10 +67,10 @@ block content
                     }, 300);
                 }
             } else {
-                alert("Erro: " + result.error);
+                showToast("Erro: " + result.error, "error");
             }
         } catch (err) {
             console.error(err);
-            alert("Erro de comunicação com o servidor.");
+            showToast("Erro de comunicação com o servidor.", "error");
         }
     }

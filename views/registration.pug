@@ -70,15 +70,15 @@ block content
                 const result = await response.json();
 
                 if (result.success) {
-                    alert(result.message);
+                    flashNext(result.message);
                     window.location.href = '/login'; // Redireciona para a tela de login após cadastrar
                 } else {
                     // Exibe o erro caso o e-mail já esteja repetido no banco de dados
-                    alert("Atenção: " + result.error);
+                    showToast(result.error, "error");
                 }
             } catch (err) {
                 console.error(err);
-                alert("Erro técnico de comunicação ao tentar realizar o cadastro.");
+                showToast("Erro de comunicação ao tentar realizar o cadastro.", "error");
             }
         });
     });

@@ -18,7 +18,7 @@ block content
 
               .col-md-7
                 label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Categoria / Classe
-                ul.nav.nav-pills#classTabs(style="height: 38px; display: flex; gap: 0px; border-radius: 6px; overflow: hidden; background-color: #f8f9fa; border: 1px solid #dee2e6;")
+                ul.nav.nav-pills#classTabs(style="height: 38px; display: flex; gap: 0px; border-radius: 6px; overflow: hidden; background-color: var(--rt-surface-2); border: 1px solid var(--rt-border);")
                   each cls in CLASSES
                     li(style="flex: 1; display: flex;")
                       button.nav-link.w-100.h-100.d-flex.align-items-center.justify-content-center(
@@ -86,7 +86,7 @@ block content
         const newPlayerId = document.getElementById('newPlayerSelect').value;
 
         if (oldPlayerId === newPlayerId) {
-            alert("Erro: Você não pode substituir um jogador por ele mesmo! Selecione atletas diferentes.");
+            showToast("Selecione atletas diferentes: o substituto não pode ser o próprio jogador.", "error");
             return;
         }
 
@@ -111,13 +111,13 @@ block content
             const result = await response.json();
 
             if (result.success) {
-                alert(result.message);
+                flashNext(result.message);
                 location.reload(); // Atualiza a página para recomputar as novas listas dos dropdowns
             } else {
-                alert("Erro ao substituir: " + result.error);
+                showToast("Erro ao substituir: " + result.error, "error");
             }
         } catch (err) {
             console.error(err);
-            alert("Erro técnico de rede ao tentar se comunicar com o servidor.");
+            showToast("Erro de comunicação com o servidor.", "error");
         }
     }

@@ -43,10 +43,10 @@ block content
                 span.badge.bg-info.text-dark.ms-2 WO
             else if match.played
               .d-flex.gap-1.align-items-center.ms-2
-                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set1.p1
-                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set2.p1
+                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: var(--rt-surface-3); font-size: 0.75rem; line-height: 24px;")= match.set1.p1
+                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: var(--rt-surface-3); font-size: 0.75rem; line-height: 24px;")= match.set2.p1
                 if match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0)
-                  .text-center.fw-bold.rounded.text-white(style="width: 24px; height: 24px; background: var(--rt-clay); font-size: 0.7rem; line-height: 24px;")= match.set3.p1
+                  .text-center.fw-bold.rounded.text-white(style="width: 24px; height: 24px; background: var(--rt-clay-action); font-size: 0.7rem; line-height: 24px;")= match.set3.p1
 
           //- DIVISOR INTERNO SUTIL
           hr.my-1.opacity-25
@@ -77,10 +77,10 @@ block content
                 span.badge.bg-info.text-dark.ms-2 WO
             else if match.played
               .d-flex.gap-1.align-items-center.ms-2
-                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set1.p2
-                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set2.p2
+                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: var(--rt-surface-3); font-size: 0.75rem; line-height: 24px;")= match.set1.p2
+                .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: var(--rt-surface-3); font-size: 0.75rem; line-height: 24px;")= match.set2.p2
                 if match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0)
-                  .text-center.fw-bold.rounded.text-white(style="width: 24px; height: 24px; background: var(--rt-clay); font-size: 0.7rem; line-height: 24px;")= match.set3.p2
+                  .text-center.fw-bold.rounded.text-white(style="width: 24px; height: 24px; background: var(--rt-clay-action); font-size: 0.7rem; line-height: 24px;")= match.set3.p2
 
         //- Botão de Lançamento de Placar
         - var userEmail = user ? user.email : null
@@ -168,7 +168,7 @@ block content
         
         //- COLUNA: QUARTAS DE FINAL
         .col-12.col-lg-4(data-aos="fade-right" data-aos-delay="150")
-          h5.text-uppercase.fw-bold.text-center.mb-4(style="color: var(--clay-orange); letter-spacing: 1px;") 
+          h5.text-uppercase.fw-bold.text-center.mb-4(style="color: var(--rt-clay-text); letter-spacing: 1px;") 
             i.bi.bi-diagram-3.me-2
             | Quartas de Final
           
@@ -180,7 +180,7 @@ block content
 
         //- COLUNA: SEMIFINAL
         .col-12.col-lg-4(data-aos="fade-up" data-aos-delay="250")
-          h5.text-uppercase.fw-bold.text-center.mb-4(style="color: var(--clay-orange); letter-spacing: 1px;") 
+          h5.text-uppercase.fw-bold.text-center.mb-4(style="color: var(--rt-clay-text); letter-spacing: 1px;") 
             i.bi.bi-trophy.me-2
             | Semifinal
           
@@ -218,13 +218,13 @@ block content
           const response = await fetch(`/playoffs/lock-groups/${tId}`, { method: 'POST' });
           const result = await response.json();
           if(result.success) {
-            alert(result.message);
+            flashNext(result.message);
             window.location.reload();
           } else {
-            alert("Erro: " + result.error);
+            showToast("Erro: " + result.error, "error");
           }
         } catch(err) {
-          alert("Erro na comunicação com o servidor.");
+          showToast("Erro na comunicação com o servidor.", "error");
         }
       }
         

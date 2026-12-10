@@ -61,7 +61,7 @@ block content
           if hasData
             each groupNumber in Object.keys(tournamentData[cls]).sort()
               .mb-5
-                h5.fw-bold.text-uppercase.mb-3(style="color: var(--clay-orange); letter-spacing: 0.5px;") #[i.bi.bi-people.me-2(aria-hidden="true")] Grupo #{groupNumber}
+                h5.fw-bold.text-uppercase.mb-3(style="color: var(--rt-clay-text); letter-spacing: 0.5px;") #[i.bi.bi-people.me-2(aria-hidden="true")] Grupo #{groupNumber}
                 .card.shadow-sm.border-0.overflow-hidden.league-wrap
                   .table-responsive
                     table.table.league-table
@@ -97,7 +97,9 @@ block content
                     button.btn.btn-link.btn-sm.p-0.d-sm-none.toggle-details(type="button" aria-expanded="false") Ver saldos
           else
             //- Fallback caso a classe esteja oculta/vazia
-            .text-center.py-4.text-muted.small Nenhuns dados para esta classe.
+            .empty-state
+              i.bi.bi-bar-chart(aria-hidden="true")
+              p.empty-title Nenhum jogo nesta classe ainda
 
       if !activePaneSet
         //- Mensagem caso o torneio inteiro não possua nenhuma partida gerada

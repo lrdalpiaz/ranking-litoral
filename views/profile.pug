@@ -83,10 +83,10 @@ block content
             const result = await response.json();
             
             if (result.success) {
-                alert(result.message);
+                flashNext(result.message);
                 location.reload();
             } else {
-                alert("Erro: " + result.error);
+                showToast("Erro: " + result.error, "error");
             }
         });
 
@@ -106,10 +106,10 @@ block content
             const result = await response.json();
 
             if (result.success) {
-                alert(result.message);
+                showToast(result.message);
                 passwordForm.reset(); // Limpa as caixas de texto de senha
             } else {
-                alert("Erro ao mudar senha: " + result.error);
+                showToast("Erro ao mudar senha: " + result.error, "error");
             }
         });
     });
