@@ -98,69 +98,24 @@ block content
   //- 2. ESTILOS LOCAIS
   //- =========================================================================
   style.
-    .btn-playoff-admin {
-      height: 38px; 
-      color: var(--rt-green) !important; 
-      border-color: var(--rt-green) !important; 
-      font-size: 0.75rem; 
-      letter-spacing: 0.5px;
-      background-color: transparent !important;
-      transition: all 0.2s ease-in-out;
-    }
-    .btn-playoff-admin:hover {
-      background-color: var(--rt-green) !important;
-      color: #ffffff !important;
-      border-color: var(--rt-green) !important;
-    }
 
   //- =========================================================================
   //- 3. CONTEÚDO DA PÁGINA
   //- =========================================================================
+  include mixins/page
+  - var poUrl = (t, c) => `/playoffs/matches?tournamentId=${t}&class=${c}`
   .container.mt-4#main-container(data-tournament=selectedTournament data-class=selectedClass)
-    .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-3.mb-4(data-aos="fade-down")
-      div
-        h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") #[i.bi.bi-trophy.me-2(aria-hidden="true")] Playoffs
-        p.text-muted.small.mb-0 Chave eliminatória rumo ao título do Litoral Tour
-      
-      //- Ações exclusivas do Administrador
+    +pageHeader('diagram-3', 'Playoffs', 'Chave eliminatória rumo ao título do Litoral Tour')
       if user && user.role === 'admin'
-        .d-flex.flex-wrap.align-items-center.gap-2
-          a.btn.btn-sm.btn-playoff-admin.d-inline-flex.align-items-center.fw-bold.shadow-sm.text-uppercase(
-            href=`/playoffs/admin?tournamentId=${selectedTournament}&class=${selectedClass}`
-          ) 
-            i.bi.bi-gear-fill.me-1
-            | ESTRUTURAR CHAVE
-          
-          button.btn.btn-sm.btn-playoff-admin.d-inline-flex.align-items-center.fw-bold.shadow-sm.text-uppercase(
-            onclick=`syncPlayoffPlayers('${selectedTournament}')`
-          )
-            i.bi.bi-lightning-charge-fill.me-1
-            | ATUALIZAR CLASSIFICADOS
+        a.btn.btn-sm.btn-outline-success(href=`/playoffs/admin?tournamentId=${selectedTournament}&class=${selectedClass}`)
+          i.bi.bi-gear-fill(aria-hidden="true")
+          | Estruturar chave
+        button.btn.btn-sm.btn-outline-success(type="button" onclick=`syncPlayoffPlayers('${selectedTournament}')`)
+          i.bi.bi-lightning-charge-fill(aria-hidden="true")
+          | Atualizar classificados
 
-    //- Barra de Filtros (Torneio + Classe)
-    .card.mb-5.border-0.shadow-sm(data-aos="fade-down" data-aos-delay="100")
-      .card-body.bg-white
-        .row.g-3.align-items-end
-          .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Torneio / Temporada
-            select.form-select.form-select-sm.border-success(style="height: 38px;" onchange=`location.href='/playoffs/matches?tournamentId=' + this.value + '&class=${selectedClass}'`)
-              if tournaments && tournaments.length > 0
-                each t in tournaments
-                  option(value=t._id.toString() selected=(t._id.toString() === selectedTournament))= t.name
-              else
-                option(disabled) Nenhum torneio encontrado
-          
-          .col-md-8
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Classe Playoffs
-            .btn-group.w-100(style="height: 38px;")
-              each c in CLASSES
-                a.btn.btn-sm.d-flex.align-items-center.justify-content-center(
-                  href=`/playoffs/matches?tournamentId=${selectedTournament}&class=${c}` 
-                  class=(selectedClass == c ? 'btn-success fw-bold' : 'btn-outline-success')
-                  style="flex: 1; font-size: 0.85rem;"
-                  title=`Classe ${c}`
-                  aria-label=`Classe ${c}`
-                )= c
+    +seasonSelect(tournaments, selectedTournament, (id) => poUrl(id, selectedClass))
+    +filterBar({ mode: 'link', selectedClass: selectedClass, classUrl: (c) => poUrl(selectedTournament, c) })
 
     //- Layout da Árvore de Torneio (Bracket Responsivo)
     if stages && (stages.quartas.length > 0 || stages.semifinal.length > 0 || stages.final.length > 0)

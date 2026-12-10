@@ -25,9 +25,9 @@ function checkTiebreakLock(idx) {
     const p2WinsTwo = (s1p2 > s1p1 && s2p2 > s2p1);
 
     if (p1WinsTwo || p2WinsTwo) {
-      tbInputs.forEach(input => { input.value = ''; input.disabled = true; input.style.opacity = '0.3'; });
+      tbInputs.forEach(input => { input.value = ''; input.disabled = true; });
     } else if (!initialMatches[idx].played) {
-      tbInputs.forEach(input => { input.disabled = false; input.style.opacity = '1'; });
+      tbInputs.forEach(input => { input.disabled = false; });
     }
   } catch (err) {
     console.error("Erro no checkTiebreak:", err);
@@ -89,29 +89,22 @@ function updateSimulation() {
     const tbody = document.querySelector('#sim-table tbody');
     if (!tbody) return;
 
-    tbody.innerHTML = sorted.map((p, idx) => `
-      <tr class="${idx < 2 ? 'table-success' : ''}" style="transition: all 0.3s ease;">
-        <td class="align-middle fw-bold small">
-          <div class="d-flex align-items-center">
-            <div class="d-inline-block text-center me-2" style="width: 20px; flex-shrink: 0;">
-              ${idx < 2 ? '<i class="bi bi-check-circle-fill text-success" style="font-size: 0.85rem;"></i>' : ''}
-            </div>
-            <span>${escapeHtml(p.name)}</span>
-          </div>
-        </td>
-        <td class="text-center align-middle fw-bold table-primary" style="background-color: rgba(13, 110, 253, 0.08) !important; color: #0a58ca !important;">
-          ${p.points}
-        </td>
-        <td class="text-center align-middle">${p.matches}</td>
-        <td class="text-center align-middle">${p.wins}</td>
-        <td class="text-center align-middle ${p.sWon - p.sLost > 0 ? 'text-success fw-bold' : (p.sWon - p.sLost < 0 ? 'text-danger' : '')}">
-          ${p.sWon - p.sLost > 0 ? '+' : ''}${p.sWon - p.sLost}
-        </td>
-        <td class="text-center align-middle ${p.gFav - p.gAg > 0 ? 'text-success fw-bold' : (p.gFav - p.gAg < 0 ? 'text-danger' : '')}">
-          ${p.gFav - p.gAg > 0 ? '+' : ''}${p.gFav - p.gAg}
-        </td>
-      </tr>
-    `).join('');
+    const signed = (n) => `${n > 0 ? '+' : ''}${n}`;
+    const tone = (n) => (n > 0 ? 'text-success fw-bold' : (n < 0 ? 'text-danger' : 'text-muted'));
+    tbody.innerHTML = sorted.map((p, idx) => {
+      const sd = p.sWon - p.sLost;
+      const gd = p.gFav - p.gAg;
+      return `
+      <tr class="${idx < 2 ? 'in-zone' : ''}">
+        <td class="text-center"><span class="pos">${idx + 1}</span></td>
+        <td class="fw-semibold">${escapeHtml(p.name)}</td>
+        <td class="text-center pts">${p.points}</td>
+        <td class="text-center">${p.wins}</td>
+        <td class="text-center text-muted">${p.matches}</td>
+        <td class="text-center col-detail ${tone(sd)}">${signed(sd)}</td>
+        <td class="text-center col-detail ${tone(gd)}">${signed(gd)}</td>
+      </tr>`;
+    }).join('');
 
   } catch (err) {
     console.error("Erro interno na renderização do simulador:", err);

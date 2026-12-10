@@ -1,0 +1,80 @@
+//- Componentes compartilhados das telas com filtros (agenda, ranking, simulador, playoffs).
+//- Use: include mixins/page  (dentro do block content)
+
+//- Cabeçalho da página. O conteúdo do bloco (opcional) vira a área de ações à direita.
+mixin pageHeader(icon, title, subtitle)
+  .page-header
+    div
+      h2.page-title
+        i.bi.me-2(class=`bi-${icon}` aria-hidden="true")
+        = title
+      if subtitle
+        p.page-subtitle= subtitle
+    if block
+      .page-actions
+        block
+
+//- Seletor de temporada (rola com a página). urlFor(id) devolve o endereço da temporada escolhida.
+mixin seasonSelect(tournaments, selectedTournament, urlFor)
+  .mb-2
+    label.filter-label.d-block.mb-1(for="season-select")
+      i.bi.bi-trophy.me-1(aria-hidden="true")
+      | Temporada
+    select#season-select.form-select.form-select-sm(onchange="location.href = this.options[this.selectedIndex].dataset.url")
+      if tournaments && tournaments.length > 0
+        each t in tournaments
+          - var tid = t._id.toString()
+          option(value=tid data-url=urlFor(tid) selected=(tid === String(selectedTournament)))= t.name
+      else
+        option(disabled selected) Nenhuma temporada cadastrada
+
+//- Barra de classe (e grupo), fixa no topo ao rolar.
+//- o.mode: 'link' (navega), 'button' (filtra via JS, classes filter-btn-*) ou 'tab' (abas Bootstrap)
+//- o.selectedClass, o.classUrl(c) | o.hasData(c) (tab) ; o.groups (array) , o.selectedGroup, o.groupUrl(g)
+mixin filterBar(o)
+  .filter-sticky.mb-3
+    .row.g-2.align-items-center
+      .col-12.d-flex.align-items-center.gap-2(class=o.groups ? 'col-md-7' : '')
+        span.filter-label Classe
+        .btn-group.flex-grow-1(role=(o.mode === 'tab' ? 'tablist' : 'group') aria-label="Classe")
+          each c in CLASSES
+            - var on = o.selectedClass == c
+            if o.mode === 'tab'
+              - var has = o.hasData(c)
+              button.btn.btn-sm.btn-outline-success(
+                type="button" role="tab" id=`tab-${c}`
+                class=on ? 'active fw-bold' : ''
+                data-bs-toggle="pill" data-bs-target=`#class-${c}`
+                aria-controls=`class-${c}` aria-selected=(on ? 'true' : 'false')
+                aria-label=`Classe ${c}` disabled=!has
+              )= c
+            else if o.mode === 'button'
+              button.btn.btn-sm.filter-btn-class(
+                type="button" data-class=c
+                class=on ? 'btn-success fw-bold' : 'btn-outline-success'
+                aria-pressed=(on ? 'true' : 'false') aria-label=`Classe ${c}`
+              )= c
+            else
+              a.btn.btn-sm(
+                href=o.classUrl(c)
+                class=on ? 'btn-success fw-bold' : 'btn-outline-success'
+                aria-current=(on ? 'page' : false) aria-label=`Classe ${c}`
+              )= c
+      if o.groups
+        .col-12.col-md-5.d-flex.align-items-center.gap-2
+          span.filter-label Grupo
+          .btn-group.flex-grow-1(role="group" aria-label="Grupo")
+            each g in o.groups
+              - var gon = o.selectedGroup == g
+              if o.mode === 'button'
+                button.btn.btn-sm.filter-btn-group(
+                  type="button" data-group=g
+                  class=gon ? 'btn-dark fw-bold' : 'btn-outline-dark'
+                  aria-pressed=(gon ? 'true' : 'false') aria-label=`Grupo ${g}`
+                )= g
+              else
+                a.btn.btn-sm(
+                  href=o.groupUrl(g)
+                  class=gon ? 'btn-dark fw-bold' : 'btn-outline-dark'
+                  aria-current=(gon ? 'page' : false) aria-label=`Grupo ${g}`
+                )= g

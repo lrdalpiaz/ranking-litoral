@@ -580,3 +580,50 @@ tr.table-success td.table-primary {
 }
 [data-bs-theme="dark"] table tbody tr.table-success td:first-child { border-left-color: #3f8a6e !important; }
 [data-bs-theme="dark"] td.table-primary { color: #ff9a52 !important; }
+
+/* =====================================================================
+   Cabeçalho padrão das páginas
+   ===================================================================== */
+.page-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+  gap: 0.5rem 1rem; margin-bottom: 1rem;
+}
+.page-title { font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 0.15rem; }
+.page-subtitle { font-size: 0.85rem; color: var(--rt-muted); margin: 0; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.page-actions .btn { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
+.filter-label {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  color: var(--rt-muted); letter-spacing: 0.4px; white-space: nowrap;
+}
+/* Abas de classe (ranking) com a mesma cara da barra de botões */
+.filter-sticky .btn-outline-success.active {
+  background-color: var(--rt-clay-action) !important; border-color: var(--rt-clay-action) !important; color: #fff !important;
+}
+.filter-sticky .btn:disabled { opacity: 0.4; }
+/* Coluna fixa abaixo do menu e da barra de filtros (tabela do simulador) */
+
+@media (min-width: 992px) {
+  .sticky-lg-below-filters { position: sticky; top: calc(var(--rt-nav-h, 72px) + var(--rt-filter-h, 64px) + 1rem); }
+}
+.week-header.mt-0 { margin-top: 0; }
+.week-header .week-title .bi { font-size: 0.95rem; }
+
+/* Simulador: card de jogo com a mesma grade da agenda */
+.sim-card {
+  background: var(--rt-surface); border-radius: 8px; border-left: 5px solid var(--rt-sand);
+  box-shadow: 0 1px 4px var(--rt-shadow); padding: 0.6rem 0.75rem 0.75rem; margin-bottom: 0.5rem;
+}
+.sim-card.is-official { border-left-color: var(--rt-green); }
+.sim-card.is-official input { background: var(--rt-surface-2); color: var(--rt-muted); }
+.sim-card-head { margin-bottom: 0.35rem; }
+.sim-tag { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: var(--rt-muted); }
+.sim-tag.pending { color: var(--rt-pending-text); }
+.sim-card input:disabled { cursor: not-allowed; }
+
+/* Tabela da liga em coluna estreita (simulador) */
+.league-table.compact { font-size: 0.85rem; }
+.league-table.compact th:nth-child(1) { width: 40px; }
+.league-table.compact th:nth-child(n+3) { width: 42px; }
+.league-table.compact th.col-detail { width: 56px; }
+[data-bs-theme="dark"] .sim-card.is-official { border-left-color: #3f8a6e; }

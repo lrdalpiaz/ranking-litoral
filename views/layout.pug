@@ -121,7 +121,11 @@ html(lang="pt-br")
       (function () {
         const nav = document.querySelector('nav.navbar');
         if (!nav) return;
-        const setNavHeight = () => document.documentElement.style.setProperty('--rt-nav-h', nav.offsetHeight + 'px');
+        const setNavHeight = () => {
+          document.documentElement.style.setProperty('--rt-nav-h', nav.offsetHeight + 'px');
+          const bar = document.querySelector('.filter-sticky');
+          if (bar) document.documentElement.style.setProperty('--rt-filter-h', bar.offsetHeight + 'px');
+        };
         setNavHeight();
         window.addEventListener('resize', setNavHeight);
       })();

@@ -1,6 +1,7 @@
 extends layout
 
 block content
+  include mixins/page
   - var isAdmin = !!(user && user.role === 'admin')
   .container.mt-4#main-container(
     data-class=selectedClass
@@ -9,47 +10,13 @@ block content
     data-admin=(isAdmin ? '1' : '0')
     data-admin-phone=(isAdmin && adminUser && adminUser.phone ? adminUser.phone.replace(/\D/g, '') : '')
   )
-    .d-flex.justify-content-between.align-items-center.gap-2.mb-3
-      h2.fw-bold.text-uppercase.mb-0 #[i.bi.bi-calendar3.me-2(aria-hidden="true")] Agenda de jogos
-      a.btn.btn-sm.btn-outline-secondary.text-nowrap(href="/matches/pending" aria-label="Limpar filtros")
+    +pageHeader('calendar3', 'Agenda de jogos', 'Jogos da semana, contatos dos adversários e lançamento de resultados.')
+      a.btn.btn-sm.btn-outline-secondary(href="/matches/pending" aria-label="Limpar filtros")
         i.bi.bi-x-circle(aria-hidden="true")
-        span.d-none.d-sm-inline.ms-1 Limpar filtros
+        span.d-none.d-sm-inline Limpar filtros
 
-    //- Temporada (rola com a página)
-    .mb-2
-      label.filter-label.small.text-uppercase.fw-bold.text-muted.mb-1(for="season-select") #[i.bi.bi-trophy.me-1(aria-hidden="true")] Temporada
-      select#season-select.form-select.form-select-sm(
-        onchange=`location.href='/matches/pending?tournamentId=' + this.value + '&class=${selectedClass}&group=${selectedGroup}'`
-      )
-        if tournaments && tournaments.length > 0
-          each t in tournaments
-            option(value=t._id.toString() selected=(t._id.toString() === selectedTournament)) #{t.name}
-        else
-          option(disabled) Nenhuma temporada cadastrada
-
-    //- Classe e grupo: ficam fixos no topo ao rolar
-    .filter-sticky.mb-3
-      .row.g-2.align-items-center
-        .col-12.col-md-7.d-flex.align-items-center.gap-2
-          span.filter-label Classe
-          .btn-group.flex-grow-1(role="group" aria-label="Classe")
-            each c in CLASSES
-              button.btn.btn-sm.filter-btn-class(
-                type="button"
-                class=(selectedClass == c ? 'btn-success fw-bold' : 'btn-outline-success')
-                aria-pressed=(selectedClass == c ? 'true' : 'false')
-                data-class=c
-              )= c
-        .col-12.col-md-5.d-flex.align-items-center.gap-2
-          span.filter-label Grupo
-          .btn-group.flex-grow-1(role="group" aria-label="Grupo")
-            each g in [1, 2, 3, 4]
-              button.btn.btn-sm.filter-btn-group(
-                type="button"
-                class=(selectedGroup == g ? 'btn-dark fw-bold' : 'btn-outline-dark')
-                aria-pressed=(selectedGroup == g ? 'true' : 'false')
-                data-group=g
-              )= g
+    +seasonSelect(tournaments, selectedTournament, (id) => `/matches/pending?tournamentId=${id}&class=${selectedClass}&group=${selectedGroup}`)
+    +filterBar({ mode: 'button', selectedClass: selectedClass, groups: [1, 2, 3, 4], selectedGroup: selectedGroup })
 
     //- Os cards são montados por /javascripts/agenda.js a partir destes dados
     script#matches-data(type="application/json")!= safeJson(matches)
