@@ -5,7 +5,7 @@ block content
   - var simUrl = (t, c, g) => `/simulator?tournamentId=${t}&class=${c}&group=${g}`
   .container.mt-4#main-container(data-tournament=selectedTournament data-class=selectedClass data-group=selectedGroup)
     +pageHeader('sliders', 'Simulador de resultados', 'Projete os resultados restantes e veja a classificação mudar em tempo real.')
-      button.btn.btn-sm.btn-outline-danger(type="button" onclick="resetSimulation()")
+      button.btn.btn-sm.btn-outline-danger(type="button" data-reset-simulation)
         i.bi.bi-arrow-counterclockwise(aria-hidden="true")
         | Limpar simulação
 
@@ -77,20 +77,10 @@ block content
                 | Zona de classificação para os playoffs
               button.btn.btn-link.btn-sm.p-0.d-sm-none.toggle-details(type="button" aria-expanded="false") Ver saldos
 
-  //- MOTOR DE CÁLCULO E EVENTOS
-  script.
-    window.initialMatches = !{safeJson(matches || [])};
-    window.players = [...new Set(window.initialMatches.flatMap(m => [m.player1Id, m.player2Id]))].filter(Boolean);
-  
-  //- Carrega os scripts externos sem risco de quebras sintáticas do Pug
+    //- Jogos do grupo (lidos por /javascripts/simulator.js)
+    script#sim-data(type="application/json")!= safeJson(matches || [])
+
+block scripts
   script(src="/javascripts/scoreRules.js")
   script(src="/javascripts/rankingLogic.js")
   script(src="/javascripts/simulator.js")
-  script.
-    document.querySelectorAll('.toggle-details').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const on = btn.closest('.league-wrap').classList.toggle('show-details');
-        btn.textContent = on ? 'Ocultar saldos' : 'Ver saldos';
-        btn.setAttribute('aria-expanded', on);
-      });
-    });

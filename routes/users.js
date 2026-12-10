@@ -1,33 +1,21 @@
 const express = require('express');
 const User = require('../models/User');
 const { requireAdmin } = require('../middleware/auth');
+const { api, ok } = require('../lib/http');
 const router = express.Router();
 
-// Listagens de usuários: somente admin, e nunca com senha
+const LIST_FIELDS = 'name nickname email phone role status';
+
+// Lista de usuários (página, admin). Nunca com senha.
 router.get('/usuarios', requireAdmin, async (req, res) => {
-try {
-    // Busca todos os usuários do MongoDB Atlas
-    const listaUsuarios = await User.find().select('name nickname email phone role status').lean();
-    
-    // Renderiza o arquivo 'usuarios.pug' enviando os dados
-    res.render('users', { 
-      titulo: 'Lista de Usuários', 
-      users: listaUsuarios 
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("Erro ao buscar usuários.");
-  }
+  const users = await User.find().select(LIST_FIELDS).lean();
+  res.render('users', { titulo: 'Lista de Usuários', users });
 });
 
-/* GET users listing. */
-router.get('/', requireAdmin, async (req, res) => {
-  try {
-    const usuarios = await User.find().select('name nickname email phone role status').lean();
-    res.json(usuarios);
-  } catch (error) {
-    res.status(500).send("Erro ao buscar dados.");
-  }
+// API: mesma lista em JSON (admin)
+router.get('/', api, requireAdmin, async (req, res) => {
+  const users = await User.find().select(LIST_FIELDS).lean();
+  ok(res, { users });
 });
 
 module.exports = router;

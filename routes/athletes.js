@@ -16,7 +16,6 @@ router.get('/me', (req, res) => {
 });
 
 router.get('/:id', async (req, res, next) => {
-  try {
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) return next();
 
@@ -38,9 +37,6 @@ router.get('/:id', async (req, res, next) => {
     const profile = buildAthleteProfile({ playerId: id, tournaments, playerMatches, groupMatches });
     const isMe = String(req.session.userId || '') === String(id);
     res.render('athlete', { athlete, profile, isMe });
-  } catch (err) {
-    next(err);
-  }
 });
 
 module.exports = router;

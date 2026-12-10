@@ -1,5 +1,8 @@
 const express = require('express');
 const { requireAdmin } = require('../middleware/auth');
+const { api, ok } = require('../lib/http');
+const { validate, validationError } = require('../lib/validate');
+const schemas = require('../lib/schemas');
 const router = express.Router();
 const Match = require('../models/Match');
 const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
@@ -7,53 +10,36 @@ const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const { calculateStanding, compareAcrossGroups } = require('../public/javascripts/rankingLogic');
 
-router.post('/lock-groups/:tournamentId', requireAdmin, async (req, res) => {
-    try {
-        
-        const { tournamentId } = req.params;
-        
-        // 1. Busca todos os jogos do torneio para calcular as classificações reais
-        const allMatches = await Match.find({ tournamentId })
-            .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-            .populate('player2Id', PLAYER_PUBLIC_FIELDS)
-            .lean();
-        // 2. Busca todas as estruturas de playoffs criadas que ainda não foram jogadas
-        const playoffMatches = await Match.find({ tournamentId, isPlayoff: true, played: false })
-            .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-            .populate('player2Id', PLAYER_PUBLIC_FIELDS);
+// API: preenche as vagas dos playoffs com os classificados da fase de grupos
+router.post('/lock-groups/:tournamentId', api, requireAdmin, validate({ params: schemas.tournamentParam }), async (req, res) => {
+    const { tournamentId } = req.valid.params;
 
-        // Mapeamos os classificados por [Classe][Grupo] = [1º colocado, 2º colocado]
-        const standingsCache = {};
+    // Todos os jogos do torneio, para calcular as classificações reais
+    const allMatches = await Match.find({ tournamentId })
+        .populate('player1Id', PLAYER_PUBLIC_FIELDS)
+        .populate('player2Id', PLAYER_PUBLIC_FIELDS)
+        .lean();
+    // Jogos de playoff ainda não disputados
+    const playoffMatches = await Match.find({ tournamentId, isPlayoff: true, played: false })
+        .populate('player1Id', PLAYER_PUBLIC_FIELDS)
+        .populate('player2Id', PLAYER_PUBLIC_FIELDS);
 
-        // 3. Para cada jogo de playoff configurado, vamos descobrir quem são os donos das vagas
-        for (let pm of playoffMatches) {
-            // Processa Jogador 1
-            const src1 = pm.player1Source;
-            if (src1 && src1.class) {
-                const p1 = await getPlayerFromStanding(allMatches, src1.class, src1.groupNumber, src1.position);
-                if (p1) {
-                    pm.player1Id = p1.player;
-                }
-            }
-
-            // Processa Jogador 2
-            const src2 = pm.player2Source;
-            if (src2 && src2.class) {
-                const p2 = await getPlayerFromStanding(allMatches, src2.class, src2.groupNumber, src2.position);
-                if (p2) {
-                    pm.player2Id = p2.player;
-                }
-            }
-
-            // Salva a partida atualizada com os nomes reais no MongoDB
-            await pm.save();
+    // Para cada vaga configurada, descobre quem é o dono pela classificação
+    for (const pm of playoffMatches) {
+        const src1 = pm.player1Source;
+        if (src1 && src1.class) {
+            const p1 = await getPlayerFromStanding(allMatches, src1.class, src1.groupNumber, src1.position);
+            if (p1) pm.player1Id = p1.player;
         }
-
-        res.json({ success: true, message: "Playoffs atualizados com os atletas classificados!" });
-    } catch (err) {
-        console.error('Erro ao sincronizar playoffs:', err);
-        res.status(500).json({ success: false, error: 'Erro interno ao sincronizar os playoffs.' });
+        const src2 = pm.player2Source;
+        if (src2 && src2.class) {
+            const p2 = await getPlayerFromStanding(allMatches, src2.class, src2.groupNumber, src2.position);
+            if (p2) pm.player2Id = p2.player;
+        }
+        await pm.save();
     }
+
+    ok(res, { message: 'Playoffs atualizados com os atletas classificados!' });
 });
 
 // Função auxiliar que calcula o grupo e extrai o jogador da posição desejada
@@ -107,166 +93,92 @@ async function getPlayerFromStanding(allMatches, className, groupNumber, positio
 }
 
 
-// Rota para abrir o formulário de configuração (Admin)
+// Tela de montagem da chave (admin)
 router.get('/admin', requireAdmin, async (req, res) => {
-    try {
-        
-        const selectedTournament = req.query.tournamentId;
-        const selectedClass = req.query.class || 'A';
-        
-        // Busca as partidas regulares para mapear os grupos reais
-        const classMatches = await Match.find({ 
-            tournamentId: selectedTournament, 
-            className: selectedClass,
-            isPlayoff: { $ne: true }
-        })
-        .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-        .populate('player2Id', PLAYER_PUBLIC_FIELDS)
-        .lean();
+    const selectedTournament = req.filters.tournamentId;
+    const selectedClass = req.filters.class || 'A';
+    if (!selectedTournament) return res.redirect('/playoffs/matches');
 
-        const activeGroups = [...new Set(
-            classMatches.map(m => parseInt(m.groupNumber)).filter(g => !isNaN(g) && g > 0)
-        )].sort((a, b) => a - b);
+    // Partidas da fase de grupos, para saber quais grupos existem
+    const classMatches = await Match.find({
+        tournamentId: selectedTournament,
+        className: selectedClass,
+        isPlayoff: { $ne: true }
+    }).lean();
 
-        // Fallback de segurança se o torneio for novo
-        if (activeGroups.length === 0) {
-            activeGroups.push(1, 2, 3);
-        }
+    const activeGroups = [...new Set(
+        classMatches.map(m => parseInt(m.groupNumber)).filter(g => !isNaN(g) && g > 0)
+    )].sort((a, b) => a - b);
 
-        res.render('admin_playoffs', { 
-            selectedTournament, 
-            selectedClass,
-            activeGroups 
-        });
-    } catch (err) {
-        res.status(500).send("Erro ao carregar configurações de playoffs.");
-    }
+    // Torneio novo ainda sem partidas: oferece os grupos 1 a 3
+    if (activeGroups.length === 0) activeGroups.push(1, 2, 3);
+
+    res.render('admin_playoffs', { selectedTournament, selectedClass, activeGroups });
 });
 
-// Rota POST para salvar o confronto estruturado
-router.post('/create', requireAdmin, async (req, res) => {
-    try {
-
-        const { tournamentId, class: className, playoffStage, p1Group, p1Pos, p2Group, p2Pos } = req.body;
-
-        await Match.create({
-            tournamentId,
-            className,
-            isPlayoff: true,
-            playoffStage,
-            played: false,
-            // Guardamos a regra de quem deve ocupar esta vaga
-            player1Source: { class: className, groupNumber: parseInt(p1Group), position: parseInt(p1Pos) },
-            player2Source: { class: className, groupNumber: parseInt(p2Group), position: parseInt(p2Pos) },
-            // Inicialmente sem nomes, até o fechamento da fase de grupos
-        });
-
-        res.redirect(`/playoffs/matches?tournamentId=${tournamentId}&class=${className}`);
-    } catch (err) {
-        console.error('Erro ao criar confronto de playoff:', err);
-        res.status(400).send("Erro ao criar confronto de playoff.");
-    }
-});
-
+// Formulário da chave: cria as quartas (com a regra de cada vaga), semifinais e final.
+// Vaga = "grupo-posição" (ex.: 2-1 = 1º do grupo 2) ou 101/102 (melhores 3º colocados).
 router.post('/setup-bracket', requireAdmin, async (req, res) => {
-    try {
-        
-        const { tournamentId, class: className } = req.body;
+    const parsed = schemas.bracketSetup.safeParse(req.body ?? {});
+    if (!parsed.success) throw validationError(parsed.error);
+    const body = parsed.data;
+    const tournamentId = body.tournamentId;
+    const className = body.class;
 
-        // 1. Limpa chaves antigas deste torneio/classe para não duplicar registros
-        await Match.deleteMany({ tournamentId, className, isPlayoff: true });
-
-        // Mapeamento dos 4 confrontos iniciais coletando o valor bruto do dropdown único
-        const stageConfig = [
-            { key: 'Q1', next: 'S1', slot: 'player1', p1Raw: req.body.q1_p1, p2Raw: req.body.q1_p2 },
-            { key: 'Q2', next: 'S1', slot: 'player2', p1Raw: req.body.q2_p1, p2Raw: req.body.q2_p2 },
-            { key: 'Q3', next: 'S2', slot: 'player1', p1Raw: req.body.q3_p1, p2Raw: req.body.q3_p2 },
-            { key: 'Q4', next: 'S2', slot: 'player2', p1Raw: req.body.q4_p1, p2Raw: req.body.q4_p2 }
-        ];
-
-        // 2. Salva as 4 Quartas de Final destrinchando os valores de forma segura
-        for (let q of stageConfig) {
-            
-            // Tratamento do ATLETA 1
-            let g1 = 0, pos1 = parseInt(q.p1Raw);
-            if (q.p1Raw && q.p1Raw.includes('-')) {
-                const parts = q.p1Raw.split('-');
-                g1 = parseInt(parts[0]) || 0;
-                pos1 = parseInt(parts[1]) || 0;
-            }
-
-            // Tratamento do ATLETA 2
-            let g2 = 0, pos2 = parseInt(q.p2Raw);
-            if (q.p2Raw && q.p2Raw.includes('-')) {
-                const parts = q.p2Raw.split('-');
-                g2 = parseInt(parts[0]) || 0;
-                pos2 = parseInt(parts[1]) || 0;
-            }
-
-            await Match.create({
-                tournamentId, 
-                className, 
-                isPlayoff: true, 
-                playoffStage: 'quartas', 
-                playoffKey: q.key, 
-                nextPlayoffKey: q.next, 
-                nextPlayoffSlot: q.slot, 
-                played: false,
-                player1Source: { class: className, groupNumber: g1, position: pos1 },
-                player2Source: { class: className, groupNumber: g2, position: pos2 },
-                // Enviamos strings vazias explicitamente para passar pela validação antiga se necessário
-            });
+    const slot = (raw) => {
+        if (raw.includes('-')) {
+            const [g, p] = raw.split('-').map(Number);
+            return { groupNumber: g, position: p };
         }
+        return { groupNumber: 0, position: Number(raw) };
+    };
 
-        // 3. Cria os esqueletos das Semifinais (S1 e S2) vazios
-        await Match.create({ tournamentId, className, isPlayoff: true, playoffStage: 'semifinal', playoffKey: 'S1', nextPlayoffKey: 'F1', nextPlayoffSlot: 'player1', played: false});
-        await Match.create({ tournamentId, className, isPlayoff: true, playoffStage: 'semifinal', playoffKey: 'S2', nextPlayoffKey: 'F1', nextPlayoffSlot: 'player2', played: false});
+    // Limpa a chave antiga deste torneio/classe para não duplicar
+    await Match.deleteMany({ tournamentId, className, isPlayoff: true });
 
-        // 4. Cria o esqueleto da Grande Final (F1) vazio
-        await Match.create({ tournamentId, className, isPlayoff: true, playoffStage: 'final', playoffKey: 'F1', played: false});
-
-        res.redirect(`/playoffs/matches?tournamentId=${tournamentId}&class=${className}`);
-    } catch (err) {
-        console.error("Erro detalhado do Mongoose:", err);
-        res.status(500).send("Erro ao montar chave estruturada.");
+    const quarters = [
+        { key: 'Q1', next: 'S1', slot: 'player1', p1: body.q1_p1, p2: body.q1_p2 },
+        { key: 'Q2', next: 'S1', slot: 'player2', p1: body.q2_p1, p2: body.q2_p2 },
+        { key: 'Q3', next: 'S2', slot: 'player1', p1: body.q3_p1, p2: body.q3_p2 },
+        { key: 'Q4', next: 'S2', slot: 'player2', p1: body.q4_p1, p2: body.q4_p2 }
+    ];
+    for (const q of quarters) {
+        await Match.create({
+            tournamentId, className, isPlayoff: true, playoffStage: 'quartas',
+            playoffKey: q.key, nextPlayoffKey: q.next, nextPlayoffSlot: q.slot, played: false,
+            player1Source: { class: className, ...slot(q.p1) },
+            player2Source: { class: className, ...slot(q.p2) },
+        });
     }
+
+    // Semifinais e final, vazias até os vencedores avançarem
+    await Match.create({ tournamentId, className, isPlayoff: true, playoffStage: 'semifinal', playoffKey: 'S1', nextPlayoffKey: 'F1', nextPlayoffSlot: 'player1', played: false });
+    await Match.create({ tournamentId, className, isPlayoff: true, playoffStage: 'semifinal', playoffKey: 'S2', nextPlayoffKey: 'F1', nextPlayoffSlot: 'player2', played: false });
+    await Match.create({ tournamentId, className, isPlayoff: true, playoffStage: 'final', playoffKey: 'F1', played: false });
+
+    res.redirect(`/playoffs/matches?tournamentId=${tournamentId}&class=${className}`);
 });
 
+// Chave de playoffs (pública)
 router.get('/matches', async (req, res) => {
-    try {
-        // 1. Busca todos os torneios cadastrados para o dropdown
-        const tournaments = await Tournament.find().sort({ startDate: -1 }).lean();
-        
-        // Se não houver torneios, define nulo
-        const selectedTournament = req.query.tournamentId || (tournaments.length > 0 ? tournaments[0]._id.toString() : null);
-        const selectedClass = req.query.class || 'A';
+    const tournaments = await Tournament.find().sort({ startDate: -1 }).lean();
+    const selectedTournament = req.filters.tournamentId || (tournaments.length > 0 ? tournaments[0]._id.toString() : null);
+    const selectedClass = req.filters.class || 'A';
 
-        // 2. Filtra os playoffs do torneio e classe selecionados
-        const playoffMatches = await Match.find({
-            tournamentId: selectedTournament,
-            className: selectedClass,
-            isPlayoff: true
-        })
-        .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-        .populate('player2Id', PLAYER_PUBLIC_FIELDS)
-        .lean();
+    const playoffMatches = selectedTournament
+        ? await Match.find({ tournamentId: selectedTournament, className: selectedClass, isPlayoff: true })
+            .populate('player1Id', PLAYER_PUBLIC_FIELDS)
+            .populate('player2Id', PLAYER_PUBLIC_FIELDS)
+            .lean()
+        : [];
 
-        const stages = {
-            quartas: playoffMatches.filter(m => m.playoffStage === 'quartas'),
-            semifinal: playoffMatches.filter(m => m.playoffStage === 'semifinal'),
-            final: playoffMatches.filter(m => m.playoffStage === 'final')
-        };
+    const stages = {
+        quartas: playoffMatches.filter(m => m.playoffStage === 'quartas'),
+        semifinal: playoffMatches.filter(m => m.playoffStage === 'semifinal'),
+        final: playoffMatches.filter(m => m.playoffStage === 'final')
+    };
 
-        // 3. Envia os torneios e o selecionado para o Pug
-        res.render('playoffs', { 
-            stages, 
-            tournaments, 
-            selectedTournament, 
-            selectedClass 
-        });
-    } catch (err) {
-        res.status(500).send("Erro ao carregar chave de playoffs");
-    }
+    res.render('playoffs', { stages, tournaments, selectedTournament, selectedClass });
 });
 
 module.exports = router;

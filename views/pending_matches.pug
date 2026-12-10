@@ -22,6 +22,7 @@ block content
     script#matches-data(type="application/json")!= safeJson(matches)
     #matches-list-container(aria-live="polite")
 
+block scripts
   script(src="/javascripts/scoreRules.js")
   script(src="/javascripts/scoreInput.js")
   script(src="/javascripts/agenda.js")

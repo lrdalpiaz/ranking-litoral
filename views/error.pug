@@ -1,8 +1,15 @@
 extends layout
 
 block content
-  .container.mt-5
-    h1= message
-    h2= error.status
-    if error.stack
-      pre= error.stack
+  - var titles = { 400: 'Algo não está certo', 401: 'Faça login para continuar', 403: 'Acesso não permitido', 404: 'Página não encontrada', 429: 'Muitas tentativas' }
+  .container.mt-4
+    .empty-state.py-5
+      i.bi(class=status >= 500 ? 'bi-cone-striped' : 'bi-signpost-split' aria-hidden="true")
+      p.empty-title.fs-5= titles[status] || 'Algo deu errado'
+      p.empty-hint.mb-3= message
+      .d-flex.gap-2.justify-content-center.flex-wrap
+        a.btn.btn-success(href="/matches/pending") #[i.bi.bi-calendar3.me-1(aria-hidden="true")] Ir para a agenda
+        if status === 401 || status === 403
+          a.btn.btn-outline-success(href="/login") Entrar
+    if error && error.stack
+      pre.mt-4.small= error.stack

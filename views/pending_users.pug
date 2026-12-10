@@ -24,53 +24,14 @@ block content
                   
                   .col-md-4.text-end.mt-3.mt-md-0
                     .d-flex.gap-2.justify-content-md-end
-                      button.btn.btn-sm.btn-success.fw-bold(
-                        onclick=`moderateUser("${u._id}", "approve")`
-                      ) Aceitar
+                      button.btn.btn-sm.btn-success.fw-bold(type="button" data-moderate="approve" data-user-id=u._id.toString()) Aceitar
                       
-                      button.btn.btn-sm.btn-outline-danger(
-                        onclick=`moderateUser("${u._id}", "reject")`
-                      ) Recusar
+                      button.btn.btn-sm.btn-outline-danger(type="button" data-moderate="reject" data-user-id=u._id.toString()) Recusar
         else
           .card.border-0.shadow-sm.text-center.p-5
             .card-body
               i.bi.bi-check2-circle.text-success.display-4.mb-3
               h5.text-muted.mb-0 Nenhum novo usuário aguardando aprovação no momento.
 
-  script.
-    async function moderateUser(userId, action) {
-        if (!confirm(`Tem certeza que deseja ${action === 'approve' ? 'ACEITAR' : 'RECUSAR'} este cadastro?`)) {
-            return;
-        }
-
-        try {
-            const response = await fetch('/registration/admin/user-moderation', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ userId, action })
-            });
-
-            const result = await response.json();
-
-            if (result.success) {
-                // Remove o elemento da tela de forma suave
-                const card = document.getElementById(`user-card-${userId}`);
-                if (card) {
-                    card.style.transition = 'all 0.3s ease';
-                    card.style.opacity = '0';
-                    setTimeout(() => {
-                        card.remove();
-                        // Se não sobrarem cards, recarrega a página para exibir a mensagem de lista vazia
-                        if (document.querySelectorAll('[id^="user-card-"]').length === 0) {
-                            location.reload();
-                        }
-                    }, 300);
-                }
-            } else {
-                showToast("Erro: " + result.error, "error");
-            }
-        } catch (err) {
-            console.error(err);
-            showToast("Erro de comunicação com o servidor.", "error");
-        }
-    }
+block scripts
+  script(src="/javascripts/pages/pending-users.js")

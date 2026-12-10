@@ -1,5 +1,8 @@
 extends layout
 
+block head
+  link(rel="stylesheet" href="/vendor/tom-select/css/tom-select.css")
+
 block content
   style.
     /* Garante que o texto dentro da busca do Tom Select seja visível */
@@ -18,7 +21,8 @@ block content
     }
   .container.mt-4
     h2.fw-bold.mb-4 #[i.bi.bi-trophy.me-2(aria-hidden="true")] Configurar Nova Temporada
-    form(action="/tournaments/create" method="POST")
+    script#players-data(type="application/json")!= safeJson(players)
+    form#tournament-form(action="/tournaments/create" method="POST")
       .card.shadow-sm.mb-4
         .card-body
           .row
@@ -36,125 +40,29 @@ block content
           .card-header.d-flex.justify-content-between.align-items-center(style="background-color: var(--rt-green); border-bottom: 3px solid var(--rt-clay); padding: 12px 20px;")
             
             //- Aqui está a correção: usamos h5 com cor branca forçada
-            h5.mb-0.fw-bold(style="color: var(--rt-green) !important; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);") CLASSE #{cls}
+            h5.mb-0.fw-bold(style="color: var(--rt-green);") CLASSE #{cls}
             
             div.d-flex.align-items-center
-              label.me-2.small.fw-bold(style="color: var(--rt-green) !important;") NÚMERO DE GRUPOS:
+              label.me-2.small.fw-bold(for=`groupsCount_${cls}` style="color: var(--rt-green);") NÚMERO DE GRUPOS:
               input.form-control.form-control-sm.text-center(
-                type="number" 
-                name=`groupsCount_${cls}` 
+                type="number"
+                id=`groupsCount_${cls}`
+                name=`groupsCount_${cls}`
+                data-groups-count=cls
                 min="0" 
                 max="8" 
                 value="0" 
-                style="width: 60px; font-weight: 900; color: var(--rt-green); border: 2px solid var(--rt-clay);" 
-                onchange=`updateGroups('${cls}', this.value)`
+                style="width: 60px; font-weight: 900; color: var(--rt-green); border: 2px solid var(--rt-clay);"
               )
           
           .card-body
             .row(id=`groups-container-${cls}`)
               .col-12.text-muted.small Nenhum grupo definido para esta classe.
 
-      button#btnGenerate.btn.btn-success.btn-lg.w-100.my-4(type="button" onclick="submitTournament()") 
+      button#btnGenerate.btn.btn-success.btn-lg.w-100.my-4(type="submit")
         i.bi.bi-gear-fill.me-2
-      
         | Gerar Torneio
       
-      script.
-        async function submitTournament() {
-          const btn = document.getElementById('btnGenerate');
-          const form = document.querySelector('form');
-          const formData = new FormData(form);
-          
-          // Converte FormData para um objeto simples
-          const data = {};
-          formData.forEach((value, key) => {
-            if (!data[key]) { data[key] = value; return; }
-            if (!Array.isArray(data[key])) { data[key] = [data[key]]; }
-            data[key].push(value);
-          });
-      
-          btn.disabled = true;
-          btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processando...';
-      
-          try {
-            const response = await fetch('/tournaments/create', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(data)
-            });
-      
-            const result = await response.json();
-      
-            if (response.ok && result.success) {
-              // Sucesso: Redireciona
-              window.location.href = '/matches/pending';
-            } else {
-              // Erro: Mostra o Toast sem recarregar a página
-              showToast(result.error || 'Erro ao processar dados do torneio.');
-            }
-          } catch (err) {
-            showToast('Erro de conexão com o servidor.');
-          } finally {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-gear-fill me-2"></i> Gerar Torneio';
-          }
-        }
-      
-        function showToast(message) {
-          document.getElementById('errorMessage').innerText = message;
-          const toastEl = document.getElementById('errorToast');
-          const toast = new bootstrap.Toast(toastEl);
-          toast.show();
-        }
-
-    script.
-      // Passa a lista de jogadores do banco para o JavaScript
-      const allPlayers = !{safeJson(players)};
-
-      function updateGroups(cls, count) {
-        const container = document.getElementById(`groups-container-${cls}`);
-        container.innerHTML = '';
-
-        if (count == 0) {
-          container.innerHTML = '<div class="col-12 text-muted small">Nenhum grupo definido.</div>';
-          return;
-        }
-
-        for (let i = 1; i <= count; i++) {
-          const groupDiv = document.createElement('div');
-          groupDiv.className = 'col-md-6 mb-4';
-          
-          const selectId = `select-${cls}-${i}`;
-          let options = allPlayers.map(p => `<option value="${escapeHtml(p.email)}">${escapeHtml(p.name)} (${escapeHtml(p.email)})</option>`).join('');
-          
-          groupDiv.innerHTML = `
-            <label class="fw-bold small mb-1">Grupo ${i}</label>
-            <select id="${selectId}" name="players_${cls}_${i}" multiple placeholder="Busque pelo nome...">
-              ${options}
-            </select>
-          `;
-          container.appendChild(groupDiv);
-
-          // Inicializa a busca no campo recém criado
-          new TomSelect(`#${selectId}`, {
-            plugins: ['remove_button'],
-            maxItems: 12,
-            persist: false,
-            create: false,
-            allowEmptyOption: true,
-            // ESTA É A MÁGICA:
-            onItemAdd: function() {
-              this.setTextboxValue(''); // Limpa o texto digitado
-              this.refreshOptions();    // Reseta a lista de sugestões para o estado inicial
-            }
-          });
-        }
-      }
-  //- Container para o Toast (Canto superior direito)
-  .toast-container.position-fixed.top-0.end-0.p-3(style="z-index: 1055")
-    #errorToast.toast.align-items-center.text-white.bg-danger.border-0(role="alert" aria-live="assertive" aria-atomic="true")
-      .d-flex
-        .toast-body
-          i.bi.bi-exclamation-triangle.me-2
-          span#errorMessage Erro ao gerar torneio.
-        button.btn-close.btn-close-white.me-2.m-auto(type="button" data-bs-dismiss="toast")
+block scripts
+  script(src="/vendor/tom-select/js/tom-select.complete.min.js")
+  script(src="/javascripts/pages/create-tournament.js")

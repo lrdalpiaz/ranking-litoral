@@ -736,3 +736,4 @@ tr.table-success td.table-primary {
 .player-link { color: inherit; text-decoration: none; }
 .player-link:hover, .player-link:focus-visible { color: var(--rt-clay-text); text-decoration: underline; text-underline-offset: 2px; }
 [data-bs-theme="dark"] .ath-step-po.champ { color: #5c4400; }
+.is-removing { opacity: 0; transition: opacity 0.3s ease; }

@@ -5,13 +5,7 @@ html(lang="pt-br")
     meta(name="viewport" content="width=device-width, initial-scale=1.0")
     script(src="/javascripts/escape.js")
     //- Modo escuro: segue o celular/computador (antes de desenhar a página, sem piscar)
-    script.
-      (function () {
-        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-        function apply() { document.documentElement.setAttribute('data-bs-theme', mq && mq.matches ? 'dark' : 'light'); }
-        apply();
-        if (mq && mq.addEventListener) mq.addEventListener('change', apply);
-      })()
+    script(src="/javascripts/theme-init.js")
     meta(name="color-scheme" content="light dark")
     title RANKING TOP LITORAL NORTE - RS
     //- Ícones e app instalável (PWA)
@@ -28,10 +22,9 @@ html(lang="pt-br")
     link(rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css")
     link(rel="stylesheet" href="/vendor/inter/index.css")
     link(rel="stylesheet" href="/vendor/playfair/900.css")
-    //- link(rel="stylesheet" href="https://jsdelivr.net")    
-    //- 2. AOS Animation CSS
     link(href="/stylesheets/aos.css" rel="stylesheet")
-    link(href="https://cdn.jsdelivr.net/npm/tom-select@2.5.2/dist/css/tom-select.css" rel="stylesheet")
+    //- CSS extra de uma tela (ex.: busca de jogadores na criação de temporada)
+    block head
     //- Tema do site (tokens de cor e tipografia)
     link(rel="stylesheet" href="/stylesheets/theme.css")
     
@@ -124,23 +117,11 @@ html(lang="pt-br")
       p.mb-1 Litoral Tennis Tour — Rio Grande do Sul
       p.text-uppercase(style="letter-spacing: 2px;") Grand Slam Tradition
 
+    //- Todo o JavaScript vem de arquivos do próprio site (a CSP bloqueia scripts embutidos)
     script(src="/javascripts/aos.js")
-    script.
-      AOS.init({ duration: 800, once: true }); // Inicializa animações
-      // Altura do menu fixo, usada pelas barras de filtro que grudam no topo ao rolar
-      (function () {
-        const nav = document.querySelector('nav.navbar');
-        if (!nav) return;
-        const setNavHeight = () => {
-          document.documentElement.style.setProperty('--rt-nav-h', nav.offsetHeight + 'px');
-          const bar = document.querySelector('.filter-sticky');
-          if (bar) document.documentElement.style.setProperty('--rt-filter-h', bar.offsetHeight + 'px');
-        };
-        setNavHeight();
-        window.addEventListener('resize', setNavHeight);
-      })();
-    
     script(src="/javascripts/bootstrap.bundle.min.js")
     script(src="/javascripts/ui.js")
     script(src="/javascripts/pwa.js")
-    script(src="https://cdn.jsdelivr.net/npm/tom-select@2.5.2/dist/js/tom-select.complete.min.js")
+    script(src="/javascripts/layout.js")
+    //- Scripts de cada tela
+    block scripts

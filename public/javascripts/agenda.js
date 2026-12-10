@@ -220,11 +220,7 @@
     saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Salvando…';
     const restoreBtn = () => { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="bi bi-check-lg me-1" aria-hidden="true"></i>Salvar'; };
     try {
-      const res = await fetch(`/matches/update/${id}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-      });
-      const result = await res.json().catch(() => ({}));
-      if (!res.ok || !result.success) { errorEl.textContent = result.error || 'Erro ao salvar.'; restoreBtn(); return; }
+      const result = await api(`/matches/update/${encodeURIComponent(id)}`, { method: 'POST', body: data });
       const match = state.matches.get(id);
       const saved = result.match;
       Object.assign(match, { set1: saved.set1, set2: saved.set2, set3: saved.set3, result: saved.result, played: saved.played });
@@ -233,7 +229,7 @@
       if (updated) updated.classList.add('just-saved');
       showToast(`Resultado salvo: ${playerName(match.player1Id, 'Jogador 1')} x ${playerName(match.player2Id, 'Jogador 2')}`);
     } catch (err) {
-      errorEl.textContent = 'Erro de comunicação ao salvar.';
+      errorEl.textContent = err.message;
       restoreBtn();
     }
   }
@@ -245,9 +241,7 @@
     updateFilterButtons(cls, grp);
     showLoading();
     try {
-      const res = await fetch(`/matches/filter?tournamentId=${encodeURIComponent(state.tournamentId)}&class=${encodeURIComponent(cls)}&group=${encodeURIComponent(grp)}`);
-      const data = await res.json();
-      if (!res.ok || !data.matches) throw new Error(data.error || 'Falha ao carregar');
+      const data = await api(`/matches/filter?tournamentId=${encodeURIComponent(state.tournamentId)}&class=${encodeURIComponent(cls)}&group=${encodeURIComponent(grp)}`);
       root.dataset.class = cls;
       root.dataset.group = grp;
       render(data.matches);
@@ -285,9 +279,7 @@
       return;
     }
     try {
-      const res = await fetch(`/matches/admin/export-week/${encodeURIComponent(el.dataset.round)}?tournamentId=${encodeURIComponent(state.tournamentId)}`);
-      const result = await res.json();
-      if (!result.success) { showToast('Erro ao buscar jogos: ' + result.error, 'error'); return; }
+      const result = await api(`/matches/admin/export-week/${encodeURIComponent(el.dataset.round)}?tournamentId=${encodeURIComponent(state.tournamentId)}`);
       const bulletin = result.bulletin;
       if (Object.keys(bulletin).length === 0) { showToast('Nenhum jogo nesta semana para enviar.', 'info'); return; }
       let text = `Jogos até ${el.dataset.deadline}:\n`;
@@ -297,8 +289,7 @@
       }
       window.open(`https://wa.me/55${state.adminPhone}?text=${encodeURIComponent(text)}`, '_blank');
     } catch (err) {
-      console.error(err);
-      showToast('Erro de comunicação ao gerar o boletim.', 'error');
+      showToast('Erro ao gerar o boletim: ' + err.message, 'error');
     }
   }
 

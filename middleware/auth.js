@@ -1,18 +1,20 @@
 // Middlewares de autorização. Use nas rotas em vez de checar a sessão manualmente.
+// Chamadas de API recebem JSON no formato padrão; navegação é levada ao login.
+const { wantsJson, createError } = require('../lib/http');
 
-const wantsJson = (req) =>
-  req.xhr || req.method !== 'GET' || (req.get('accept') || '').includes('application/json');
+function deny(req, res, next, status, message) {
+  if (wantsJson(req)) return next(createError(status, message));
+  return res.redirect('/login');
+}
 
 function requireLogin(req, res, next) {
   if (req.session && req.session.userId) return next();
-  if (wantsJson(req)) return res.status(401).json({ success: false, error: 'Faça login para continuar.' });
-  return res.redirect('/login');
+  return deny(req, res, next, 401, 'Faça login para continuar.');
 }
 
 function requireAdmin(req, res, next) {
   if (req.session && req.session.userId && req.session.role === 'admin') return next();
-  if (wantsJson(req)) return res.status(403).json({ success: false, error: 'Acesso restrito ao administrador.' });
-  return res.redirect('/login');
+  return deny(req, res, next, 403, 'Acesso restrito ao administrador.');
 }
 
 module.exports = { requireLogin, requireAdmin };

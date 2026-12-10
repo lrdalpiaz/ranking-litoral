@@ -20,7 +20,7 @@ mixin seasonSelect(tournaments, selectedTournament, urlFor)
     label.filter-label.d-block.mb-1(for="season-select")
       i.bi.bi-trophy.me-1(aria-hidden="true")
       | Temporada
-    select#season-select.form-select.form-select-sm(onchange="location.href = this.options[this.selectedIndex].dataset.url")
+    select#season-select.form-select.form-select-sm(data-nav)
       if tournaments && tournaments.length > 0
         each t in tournaments
           - var tid = t._id.toString()

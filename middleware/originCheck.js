@@ -2,6 +2,8 @@
 // se vierem do próprio site. Navegadores modernos sempre enviam o cabeçalho Origin nesses casos;
 // quando ele falta, usamos o Referer. Somado ao cookie SameSite=Lax, impede que outro site
 // dispare ações (lançar placar, aprovar usuário...) usando a sessão do admin.
+const { createError } = require('../lib/http');
+
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function hostOf(url) {
@@ -19,5 +21,5 @@ module.exports = function originCheck(req, res, next) {
   if (source && hostOf(source) === expectedHost) return next();
 
   console.warn(`Bloqueado (origem inválida): ${req.method} ${req.originalUrl} origin=${source || '-'}`);
-  return res.status(403).json({ success: false, error: 'Requisição bloqueada: origem inválida.' });
+  return next(createError(403, 'Requisição bloqueada: origem inválida.'));
 };

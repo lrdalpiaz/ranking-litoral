@@ -1,10 +1,10 @@
 extends layout
 
 block content
-  .container.mt-5.mb-5
+  .container.mt-5.mb-5#substitution-page(data-tournament=selectedTournament data-cls=selectedClass)
     .row.justify-content-center
       .col-md-8
-        hd.text-uppercase.fw-bold.mb-4 #[i.bi.bi-arrow-left-right.me-2(aria-hidden="true")] Substituição de Atletas nos Grupos
+        h4.text-uppercase.fw-bold.mb-4 #[i.bi.bi-arrow-left-right.me-2(aria-hidden="true")] Substituição de Atletas nos Grupos
 
         //- BARRA DE FILTROS PADRONIZADA
         .card.mb-4.border-0.shadow-sm
@@ -12,19 +12,19 @@ block content
             .row.g-3.align-items-end
               .col-md-5
                 label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Selecione o Torneio
-                select#tournamentSelect.form-select.border-success(style="height: 38px;" onchange="updateGroupFilter()")
+                select#tournamentSelect.form-select.border-success(style="height: 38px;" data-nav)
                   each t in tournaments
-                    option(value=t._id.toString() selected=(t._id.toString() === selectedTournament))= t.name
+                    option(value=t._id.toString() data-url=`/group/admin/edit?tournamentId=${t._id}&class=${selectedClass}` selected=(t._id.toString() === selectedTournament))= t.name
 
               .col-md-7
                 label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Categoria / Classe
                 ul.nav.nav-pills#classTabs(style="height: 38px; display: flex; gap: 0px; border-radius: 6px; overflow: hidden; background-color: var(--rt-surface-2); border: 1px solid var(--rt-border);")
                   each cls in CLASSES
                     li(style="flex: 1; display: flex;")
-                      button.nav-link.w-100.h-100.d-flex.align-items-center.justify-content-center(
+                      a.nav-link.w-100.h-100.d-flex.align-items-center.justify-content-center(
                         class=(selectedClass === cls ? 'active bg-success text-white' : 'text-success')
-                        type="button"
-                        onclick=`changeClassFilter("${cls}")`
+                        href=`/group/admin/edit?tournamentId=${selectedTournament}&class=${cls}`
+                        aria-current=(selectedClass === cls ? 'page' : false)
                         style="font-size: 0.85rem; padding: 0; border-radius: 0px;"
                       )= cls
 
@@ -34,7 +34,7 @@ block content
             h6.mb-0.text-uppercase.fw-bold Painel de Substituição — Classe #{selectedClass}
           .card-body.p-4
             if currentPlayers && currentPlayers.length > 0
-              form#substitutionForm(onsubmit="executeSubstitution(event)")
+              form#substitutionForm
 
                 //- SELETOR 1: QUEM VAI SAIR DO GRUPO
                 .mb-4
@@ -65,59 +65,5 @@ block content
                 i.bi.bi-exclamation-triangle.text-warning.fs-3.mb-2.d-block
                 p.text-muted.mb-0 Nenhum confronto ou atleta localizado para este Torneio e Classe.
 
-  script.
-    const currentTournament = "#{selectedTournament}";
-    let currentClass = "#{selectedClass}";
-
-    function updateGroupFilter() {
-        const tId = document.getElementById('tournamentSelect').value;
-        location.href = `/group/admin/edit?tournamentId=${tId}&class=${currentClass}`;
-    }
-
-    function changeClassFilter(cls) {
-        const tId = document.getElementById('tournamentSelect').value;
-        location.href = `/group/admin/edit?tournamentId=${tId}&class=${cls}`;
-    }
-
-    async function executeSubstitution(event) {
-        event.preventDefault(); // Impede o recarregamento padrão da página
-
-        const oldPlayerId = document.getElementById('oldPlayerSelect').value;
-        const newPlayerId = document.getElementById('newPlayerSelect').value;
-
-        if (oldPlayerId === newPlayerId) {
-            showToast("Selecione atletas diferentes: o substituto não pode ser o próprio jogador.", "error");
-            return;
-        }
-
-        if (!confirm("Atenção máxima! Esta ação irá alterar todas as partidas PENDENTES do jogador antigo nesta classe para o nome do novo jogador. Deseja aplicar prosseguir?")) {
-            return;
-        }
-
-        const bodyData = {
-            tournamentId: currentTournament,
-            className: currentClass,
-            oldPlayerId: oldPlayerId,
-            newPlayerId: newPlayerId
-        };
-
-        try {
-            const response = await fetch('/group/admin/substitute-player', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(bodyData)
-            });
-
-            const result = await response.json();
-
-            if (result.success) {
-                flashNext(result.message);
-                location.reload(); // Atualiza a página para recomputar as novas listas dos dropdowns
-            } else {
-                showToast("Erro ao substituir: " + result.error, "error");
-            }
-        } catch (err) {
-            console.error(err);
-            showToast("Erro de comunicação com o servidor.", "error");
-        }
-    }
+block scripts
+  script(src="/javascripts/pages/edit-group.js")

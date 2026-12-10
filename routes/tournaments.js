@@ -4,7 +4,9 @@ const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const Match = require('../models/Match');
 const { requireAdmin } = require('../middleware/auth');
-const CLASSES = require('../models/classes');
+const { api, ok, createError } = require('../lib/http');
+const { validate } = require('../lib/validate');
+const schemas = require('../lib/schemas');
 
 function generateSchedule(players, startDate) {
     const schedule = [];
@@ -44,66 +46,44 @@ function generateSchedule(players, startDate) {
     return schedule;
 }
 
-router.post('/create', requireAdmin, async (req, res) => {
-    let createdId = null;
+// API: cria a temporada com os grupos e gera as rodadas (todos contra todos)
+router.post('/create', api, requireAdmin, validate({ body: schemas.tournamentCreate }), async (req, res) => {
+    const { name, startDate, groups } = req.valid.body;
+    if (!groups.length) throw createError(400, 'Defina pelo menos um grupo com jogadores.');
+
+    const tournament = await Tournament.create({ name, startDate });
     try {
-        const { name, startDate } = req.body;
-        const tournament = await Tournament.create({ name, startDate });
-        createdId = tournament._id;
         const allMatches = [];
-
-        for (const cls of CLASSES) {
-            const count = parseInt(req.body[`groupsCount_${cls}`]) || 0;
-            
-            for (let g = 1; g <= count; g++) {
-                let emailsArr = req.body[`players_${cls}_${g}`];
-
-                if (emailsArr) {
-                    if (!Array.isArray(emailsArr)) emailsArr = [emailsArr];
-
-                    // BUSCA POR E-MAIL (Muito mais seguro)
-                    const playersData = await User.find({ email: { $in: emailsArr } });
-
-                    // Gera as rodadas enviando os objetos completos
-                    const matches = generateSchedule(playersData, startDate); 
-                    
-                    for (const m of matches) {
-                        allMatches.push({
-                            tournamentId: tournament._id,
-                            className: cls,
-                            groupNumber: g,
-                            player1Id: m.player1,
-                            player2Id: m.player2,
-                            round: m.round,
-                            deadline: m.deadline,
-                            played: false
-                        });
-                    }
-                }
+        for (const { className, groupNumber, emails } of groups) {
+            const playersData = await User.find({ email: { $in: emails } });
+            for (const m of generateSchedule(playersData, startDate)) {
+                allMatches.push({
+                    tournamentId: tournament._id,
+                    className,
+                    groupNumber,
+                    player1Id: m.player1,
+                    player2Id: m.player2,
+                    round: m.round,
+                    deadline: m.deadline,
+                    played: false
+                });
             }
         }
         // Grava todas as partidas de uma vez; se algo falhar, o torneio criado acima é removido (nada fica pela metade)
         await Match.insertMany(allMatches);
-        res.status(200).json({ success: true });
     } catch (err) {
-        if (createdId) {
-            await Match.deleteMany({ tournamentId: createdId }).catch(() => {});
-            await Tournament.deleteOne({ _id: createdId }).catch(() => {});
-        }
+        await Match.deleteMany({ tournamentId: tournament._id }).catch(() => {});
+        await Tournament.deleteOne({ _id: tournament._id }).catch(() => {});
         console.error('Erro ao criar torneio:', err);
-        res.status(400).json({ success: false, error: 'Não foi possível criar o torneio. Verifique os dados.' });
+        throw createError(400, 'Não foi possível criar o torneio. Verifique os dados.');
     }
+    ok(res, { tournamentId: tournament._id.toString() });
 });
 
-// Abre o formulário de criação do campeonato
+// Formulário de criação da temporada (admin)
 router.get('/new', requireAdmin, async (req, res) => {
-    try {
-        // Busca todos os jogadores cadastrados na collection 'user'
-        const players = await User.find().select('name nickname email').sort({ name: 1 }).lean();
-        res.render('create-tournament', { players });
-    } catch (err) {
-        res.status(500).send("Erro ao carregar jogadores.");
-    }
+    const players = await User.find().select('name nickname email').sort({ name: 1 }).lean();
+    res.render('create-tournament', { players });
 });
 
 module.exports = router;

@@ -46,8 +46,9 @@
     const when = rendered ? ` salva ${fmtTime(rendered)}` : ' salva';
     banner('rt-offline', `<i class="bi bi-wifi-off" aria-hidden="true"></i>
       <span>Sem conexão: mostrando a versão${when}.</span>
-      <button type="button" class="rt-banner-btn" onclick="location.reload()">Atualizar</button>`, 'warn');
+      <button type="button" class="rt-banner-btn" data-reload>Atualizar</button>`, 'warn');
   }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-reload]')) location.reload(); });
   window.addEventListener('DOMContentLoaded', () => showOfflineNotice(true));
   window.addEventListener('pageshow', (e) => { if (e.persisted) showOfflineNotice(false); });
   window.addEventListener('offline', () => showOfflineNotice(false));

@@ -4,6 +4,8 @@ const path = require('path');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
 const mongoose = require('mongoose');
+const helmet = require('helmet');
+const { wantsJson } = require('./lib/http');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
 require('dotenv').config();
@@ -52,6 +54,34 @@ app.locals.safeJson = (value) => JSON.stringify(value ?? null)
   .replace(/\u2028/g, '\\u2028')
   .replace(/\u2029/g, '\\u2029');
 
+// Cabeçalhos de segurança. A CSP só aceita scripts do próprio site: nada de <script> embutido
+// nem onclick="" nas views (o JavaScript de cada tela fica em public/javascripts).
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      'default-src': ["'self'"],
+      'script-src': ["'self'"],
+      'script-src-attr': ["'none'"],
+      // Atributos style="" ainda são usados nas views (só estilo; não executam código)
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'img-src': ["'self'", 'data:'],
+      'font-src': ["'self'", 'data:'],
+      'connect-src': ["'self'"],
+      'form-action': ["'self'"],
+      'frame-ancestors': ["'none'"],
+      'object-src': ["'none'"],
+      'base-uri': ["'self'"],
+      // Em desenvolvimento (http://localhost) não força https
+      'upgrade-insecure-requests': isProduction ? [] : null,
+    },
+  },
+  // HSTS só faz sentido no site publicado com HTTPS
+  strictTransportSecurity: isProduction,
+  // O padrão do helmet (no-referrer) faz o navegador mandar "Origin: null" nos formulários,
+  // e a proteção contra CSRF (middleware/originCheck.js) bloquearia login e placares.
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+}));
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -82,7 +112,8 @@ const vendor = (pkgPath) => express.static(path.join(__dirname, 'node_modules', 
 app.use('/vendor/bootstrap-icons', vendor('bootstrap-icons/font'));
 app.use('/vendor/inter', vendor('@fontsource-variable/inter'));
 app.use('/vendor/playfair', vendor('@fontsource/playfair-display'));
-app.use(require('./middleware/sanitizeQuery'));
+app.use('/vendor/tom-select', vendor('tom-select/dist'));
+app.use(require('./middleware/filters'));
 app.use(require('./middleware/originCheck'));
 
 app.use((req, res, next) => {
@@ -109,26 +140,35 @@ app.use('/profile', profileRouter);
 app.use('/group', groupRouter);
 app.use('/atleta', athletesRouter);
 
-// catch 404 and forward to error handler
-app.use(function(req, res, next) {
-  next(createError(404));
+// Página/rota inexistente
+app.use((req, res, next) => {
+  next(createError(404, wantsJson(req) ? 'Endereço não encontrado.' : 'Página não encontrada.'));
 });
 // O servidor HTTP é iniciado em bin/www (npm start / npm run dev), usando a variável PORT.
 
-// error handler
+// Tratador único de erros. No Express 5, erros (e promessas rejeitadas) das rotas async chegam aqui
+// sozinhos, sem try/catch em cada rota. Formato: página de erro na navegação, JSON padrão nas
+// chamadas de API ({ success: false, error, details? }; ver lib/http.js).
 app.use(function(err, req, res, next) {
-  const status = err.status || 500;
-  // Detalhes (mensagem interna e stack trace) só quando NODE_ENV=development estiver definido
-  // explicitamente. Sem NODE_ENV, o Express assume "development", por isso não usamos app.get('env').
+  if (res.headersSent) return next(err);
+
+  let status = err.status || err.statusCode || 500;
+  let message = err.message;
+  if (err.type === 'entity.parse.failed') { status = 400; message = 'Dados enviados em formato inválido.'; }
+  if (err.name === 'CastError') { status = 400; message = 'Identificador inválido.'; }
+
+  // Detalhes internos (mensagem e stack) só com NODE_ENV=development definido explicitamente
   const showDetails = process.env.NODE_ENV === 'development';
-  if (status >= 500) console.error(err);
+  if (status >= 500) {
+    console.error(err);
+    if (!showDetails) message = 'Erro interno do servidor. Tente de novo em instantes.';
+  }
 
-  res.locals.message = status < 500 || showDetails ? err.message : 'Erro interno do servidor.';
-  res.locals.error = showDetails ? err : { status };
-
-  // render the error page
   res.status(status);
-  res.render('error');
+  if (wantsJson(req)) {
+    return res.json({ success: false, error: message, ...(err.details && status < 500 ? { details: err.details } : {}) });
+  }
+  res.render('error', { message, status, error: showDetails && status >= 500 ? err : null });
 });
 
 module.exports = app;

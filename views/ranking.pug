@@ -74,14 +74,3 @@ block content
           i.bi.bi-clipboard-x.display-1.text-muted
           p.lead.mt-3 Nenhuma chave de grupos gerada para este torneio.
           p.text-muted Vincule jogadores às classes para computar os resultados.
-
-  script.
-    // Celular: mostra/esconde as colunas de saldo (sets e games)
-    document.querySelectorAll('.toggle-details').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const wrap = btn.closest('.league-wrap');
-        const on = wrap.classList.toggle('show-details');
-        btn.textContent = on ? 'Ocultar saldos' : 'Ver saldos';
-        btn.setAttribute('aria-expanded', on);
-      });
-    });

@@ -110,7 +110,7 @@ block content
         a.btn.btn-sm.btn-outline-success(href=`/playoffs/admin?tournamentId=${selectedTournament}&class=${selectedClass}`)
           i.bi.bi-gear-fill(aria-hidden="true")
           | Estruturar chave
-        button.btn.btn-sm.btn-outline-success(type="button" onclick=`syncPlayoffPlayers('${selectedTournament}')`)
+        button.btn.btn-sm.btn-outline-success(type="button" data-sync-playoffs=selectedTournament)
           i.bi.bi-lightning-charge-fill(aria-hidden="true")
           | Atualizar classificados
 
@@ -165,21 +165,6 @@ block content
 
   //- SCRIPT DE COMUNICAÇÃO DE ADMIN
   if user && user.role === 'admin'
-    script.
-      async function syncPlayoffPlayers(tId) {
-        if(!confirm("Confirmar cálculo automático da Fase de Grupos e preenchimento dos atletas das Quartas de Final?")) return;
-        
-        try {
-          const response = await fetch(`/playoffs/lock-groups/${tId}`, { method: 'POST' });
-          const result = await response.json();
-          if(result.success) {
-            flashNext(result.message);
-            window.location.reload();
-          } else {
-            showToast("Erro: " + result.error, "error");
-          }
-        } catch(err) {
-          showToast("Erro na comunicação com o servidor.", "error");
-        }
-      }
-        
+
+block scripts
+  script(src="/javascripts/pages/playoffs.js")

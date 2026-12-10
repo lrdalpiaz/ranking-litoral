@@ -1,110 +1,52 @@
 const express = require('express');
-const User = require('../models/User'); // Ajuste o caminho se necessário
+const User = require('../models/User');
 const { registrationLimiter } = require('../middleware/rateLimits');
 const { requireAdmin } = require('../middleware/auth');
+const { api, ok, createError } = require('../lib/http');
+const { validate } = require('../lib/validate');
+const schemas = require('../lib/schemas');
 const router = express.Router();
 
-
-// 1. ROTA GET: Exibe o formulário
-router.get('/', async (req, res) => {
-    // Abre a página de cadastro pública enviando dados limpos
-    res.render('registration', { title: 'Cadastre-se no Circuito' });
+// Formulário público de cadastro
+router.get('/', (req, res) => {
+  res.render('registration', { title: 'Cadastre-se no Circuito' });
 });
 
-// 2. ROTA POST: Processa o envio do formulário
-router.post('/submit', registrationLimiter, async (req, res) => {
-    try {
-        const { fullName, nickname, email, phone, password } = req.body;
+// API: cria o cadastro (fica pendente até o admin aprovar)
+router.post('/submit', api, registrationLimiter, validate({ body: schemas.registration }), async (req, res) => {
+  const { fullName, nickname, email, phone, password } = req.valid.body;
 
-        // 1. Validações básicas de preenchimento obrigatório
-        if (!fullName || fullName.trim().length < 3) {
-            return res.status(400).json({ success: false, error: 'O nome completo é obrigatório.' });
-        }
-        if (!email || !email.includes('@')) {
-            return res.status(400).json({ success: false, error: 'Insira um formato de e-mail válido.' });
-        }
-        if (!phone || phone.length < 14) {
-            return res.status(400).json({ success: false, error: 'O telefone informado é inválido.' });
-        }
-        if (!password || typeof password !== 'string' || password.length < 6) {
-            return res.status(400).json({ success: false, error: 'A senha deve ter no mínimo 6 caracteres.' });
-        }
-        if (password === '123456') {
-            return res.status(400).json({ success: false, error: 'Escolha uma senha diferente de 123456.' });
-        }
+  if (await User.exists({ email })) {
+    throw createError(400, 'Este usuário já existe! O e-mail informado já está cadastrado.');
+  }
 
-        const formattedEmail = email.trim().toLowerCase();
+  // Apelido é opcional: sem ele, o nome de exibição é o primeiro nome
+  await User.create({
+    name: nickname || fullName.split(/\s+/)[0],
+    fullName,
+    nickname,
+    email,
+    phone,
+    password, // o hook pre('save') do model grava o hash bcrypt
+    role: 'player',
+    status: 'pending',
+  });
 
-        // 2. REGRA DE NEGÓCIO CRUCIAL: Verifica e-mail duplicado no banco
-        const userExists = await User.findOne({ email: formattedEmail });
-        if (userExists) {
-            return res.status(400).json({ success: false, error: 'Este usuário já existe! O e-mail informado já está cadastrado.' });
-        }
-
-        // 3. Cria o novo usuário de forma direta na coleção User
-        // Apelido é opcional: sem ele, o nome de exibição é o primeiro nome
-        const displayName = (nickname && nickname.trim()) || fullName.trim().split(/\s+/)[0];
-
-        const newUser = new User({
-            name: displayName,
-            fullName: fullName.trim(),
-            nickname: nickname ? nickname.trim() : "",
-            email: formattedEmail,
-            phone: phone.trim(),
-            password: password, // O hook pre('save') do model grava o hash bcrypt
-            role: 'player',      // Todo cadastro público nasce como papel de jogador padrão
-            status: 'pending'
-        });
-
-        await newUser.save();
-
-        res.json({ success: true, message: 'Cadastro realizado com sucesso! Aguarde a aprovação do administrador para fazer login.' });
-    } catch (err) {
-        console.error("Erro ao cadastrar jogador:", err);
-        res.status(500).json({ success: false, error: 'Erro interno do servidor ao criar conta.' });
-    }
+  ok(res, { message: 'Cadastro realizado com sucesso! Aguarde a aprovação do administrador para fazer login.' });
 });
 
-// 1. ROTA PARA EXIBIR A TELA DE NOVOS USUÁRIOS
+// Tela de novos cadastros (admin)
 router.get('/admin/users/pending', requireAdmin, async (req, res) => {
-    try {
-
-        // Busca apenas os usuários com status pendente
-        const pendingUsers = await User.find({ status: 'pending' }).sort({ creationDate: -1 }).lean();
-        res.render('pending_users', { 
-            title: 'Aprovar Novos Usuários',
-            pendingUsers 
-        });
-    } catch (err) {
-        console.error(err);
-        res.status(500).send("Erro ao carregar novos usuários.");
-    }
+  const pendingUsers = await User.find({ status: 'pending' }).sort({ creationDate: -1 }).lean();
+  res.render('pending_users', { title: 'Aprovar Novos Usuários', pendingUsers });
 });
 
-// 2. API PARA ACEITAR OU REJEITAR O USUÁRIO
-router.post('/admin/user-moderation', requireAdmin, async (req, res) => {
-    try {
-
-        const { userId, action } = req.body; // action: 'approve' ou 'reject'
-
-        if (!['approve', 'reject'].includes(action)) {
-            return res.status(400).json({ success: false, error: 'Ação inválida.' });
-        }
-
-        const finalStatus = action === 'approve' ? 'active' : 'rejected';
-
-        // Atualiza o status diretamente no banco
-        await User.findByIdAndUpdate(userId, { $set: { status: finalStatus } });
-
-        res.json({ 
-            success: true, 
-            message: action === 'approve' ? 'Usuário aceito na plataforma!' : 'Cadastro recusado com sucesso.' 
-        });
-    } catch (err) {
-        console.error('Erro na moderação:', err);
-        res.status(500).json({ success: false, error: 'Erro interno ao moderar o usuário.' });
-    }
+// API: aceita ou recusa um cadastro
+router.post('/admin/user-moderation', api, requireAdmin, validate({ body: schemas.userModeration }), async (req, res) => {
+  const { userId, action } = req.valid.body;
+  const updated = await User.findByIdAndUpdate(userId, { $set: { status: action === 'approve' ? 'active' : 'rejected' } });
+  if (!updated) throw createError(404, 'Usuário não encontrado.');
+  ok(res, { message: action === 'approve' ? 'Usuário aceito na plataforma!' : 'Cadastro recusado com sucesso.' });
 });
-
 
 module.exports = router;

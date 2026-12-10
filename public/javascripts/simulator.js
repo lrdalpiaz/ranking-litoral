@@ -1,6 +1,15 @@
+// Dados do grupo vêm do <script type="application/json"> da página (a CSP não permite script embutido)
+window.initialMatches = JSON.parse((document.getElementById('sim-data') || {}).textContent || '[]');
+// Jogadores únicos do grupo (pelo _id)
+window.players = [...new Map(window.initialMatches
+  .flatMap((m) => [m.player1Id, m.player2Id])
+  .filter((p) => p && typeof p === 'object')
+  .map((p) => [String(p._id), p])).values()];
 
 window.addEventListener('DOMContentLoaded', () => {
-  
+  const resetBtn = document.querySelector('[data-reset-simulation]');
+  if (resetBtn) resetBtn.addEventListener('click', resetSimulation);
+
   document.querySelectorAll('.sim-input').forEach(input => {
     input.addEventListener('input', (e) => {
       const idx = e.target.getAttribute('data-match');

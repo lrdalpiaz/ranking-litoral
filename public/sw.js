@@ -7,7 +7,7 @@
 // - Todo o resto (login, admin, perfil, formulários, POST): sempre direto na rede, nunca salvo.
 //
 // Ao mudar este arquivo, aumente VERSION para descartar os caches antigos.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `rt-static-${VERSION}`;
 const PAGE_CACHE = 'rt-pages'; // limpo no logout/login (ver pwa.js)
 const NETWORK_TIMEOUT_MS = 4000;
@@ -23,6 +23,8 @@ const PRECACHE = [
   '/javascripts/escape.js',
   '/javascripts/ui.js',
   '/javascripts/pwa.js',
+  '/javascripts/layout.js',
+  '/javascripts/theme-init.js',
   '/javascripts/scoreRules.js',
   '/javascripts/scoreInput.js',
   '/javascripts/rankingLogic.js',

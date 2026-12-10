@@ -3,7 +3,8 @@
 Site do circuito de tênis: agenda de jogos por temporada, classificação dos grupos,
 playoffs, simulador de classificação e cadastro/moderação de atletas.
 
-Stack: Node 24 + Express 4, MongoDB (Mongoose), views em Pug, Bootstrap no front.
+Stack: Node 24 + Express 5, MongoDB (Mongoose), views em Pug, Bootstrap no front.
+Instalável no celular como app (PWA), com as páginas públicas disponíveis sem sinal.
 
 ---
 
@@ -13,7 +14,13 @@ Stack: Node 24 + Express 4, MongoDB (Mongoose), views em Pug, Bootstrap no front
 |---|---|
 | `routes/` | Rotas Express (uma por módulo, ver abaixo) |
 | `models/` | `User`, `Match`, `Tournament`, `classes.js` (classes A–H) e `fields.js` (campos públicos do jogador) |
-| `middleware/` | `requireLogin`/`requireAdmin`, checagem de origem (CSRF), sanitização de query, limites de tentativas |
+| `middleware/` | `requireLogin`/`requireAdmin`, checagem de origem (CSRF), filtros de URL validados (`req.filters`), limites de tentativas |
+| `lib/schemas.js` | **O que cada rota aceita** (schemas zod), usado por `lib/validate.js` |
+| `lib/http.js` | Padrão de respostas (página × JSON) e o middleware `api` |
+| `lib/athleteStats.js` | Números da página do atleta |
+| `views/mixins/page.pug` | Cabeçalho, seletor de temporada e barra de classe/grupo comuns às telas |
+| `public/javascripts/pages/` | JavaScript de cada tela (nada de script embutido nas views) |
+| `public/sw.js`, `public/manifest.webmanifest` | App instalável e uso sem sinal |
 | `public/javascripts/scoreRules.js` | **Regras de placar** (fonte única, usada no servidor, nas telas e no simulador) |
 | `public/javascripts/rankingLogic.js` | Cálculo e ordenação da classificação |
 | `scripts/` | Seed local, migração de senhas, redefinição de senha |
@@ -63,11 +70,26 @@ grupos por pontos → vitórias → saldo de sets → saldo de games.
 | `/group/admin/edit` | Substituição de jogador numa classe | admin |
 | `/profile` | Editar dados e trocar senha | logado |
 | `/users/usuarios` | Lista de usuários | admin |
+| `/atleta/:id`, `/atleta/me` | Histórico do atleta: temporadas, aproveitamento, confrontos diretos, evolução de classe | público |
 
 Regras importantes:
 - Ao lançar o resultado de um playoff, o vencedor vai automaticamente para a vaga do jogo seguinte.
   Não é possível mudar o vencedor (ou zerar) se a fase seguinte já foi disputada: zere de trás para frente.
 - Prazos são datas em UTC (exibidas sem deslocamento de fuso).
+
+## Convenções do código
+
+- **Respostas**: navegação (links e formulários comuns) sempre recebe uma **página**; chamadas feitas pelo
+  JavaScript das telas recebem **JSON** no formato `{ success: true, ... }` ou
+  `{ success: false, error, details? }`. Rotas de API usam o middleware `api`; no navegador, use `api()` (`ui.js`).
+- **Erros**: as rotas são `async` sem `try/catch`; o Express 5 leva qualquer erro ao tratador único do `app.js`,
+  que escolhe página ou JSON. Para um erro esperado, `throw createError(400, 'mensagem')`.
+- **Entradas**: valide com `validate({ body, params })` e um schema de `lib/schemas.js`; leia de `req.valid`.
+  Filtros da URL (`tournamentId`, `class`, `group`) vêm em `req.filters` — no Express 5 `req.query` não pode ser
+  alterado, então nunca use `req.query` direto.
+- **CSP** (helmet): só scripts do próprio site. Nada de `<script>` com código nem `onclick=""` nas views:
+  o JavaScript vai em `public/javascripts/pages/`, os dados vão em `script(type="application/json")` e as ações
+  simples usam atributos (`data-confirm`, `select[data-nav]`). Bibliotecas vêm do npm em `/vendor/...`.
 
 ---
 

@@ -77,7 +77,7 @@ block content
                   | Salvar Resultado
                 if match.played
                   button.btn.btn-outline-danger(type="submit" name="action" value="reset" formnovalidate
-                    onclick="return confirm('Zerar o resultado e voltar a partida para pendente?')")
+                    data-confirm="Zerar o resultado e voltar a partida para pendente?")
                     i.bi.bi-arrow-counterclockwise.me-2
                     | Zerar resultado (voltar para pendente)
                 if match.isPlayoff
@@ -98,26 +98,6 @@ block content
           br
           | 2-0 = 3 pts · 2-1 = 2 pts / 1 pt · WO = 3 pts (6-0 6-0) / 0 · Não realizado = ninguém pontua.
 
+block scripts
   script(src="/javascripts/scoreInput.js")
-  script.
-    (function () {
-      const outcome = document.getElementById('outcome');
-      const grid = document.getElementById('score-inputs');
-      const inputs = grid.querySelectorAll('.score-input');
-      function sync() {
-        const isScore = outcome.value === 'normal';
-        inputs.forEach((i) => { i.disabled = !isScore; });
-        grid.classList.toggle('is-disabled', !isScore);
-      }
-      outcome.addEventListener('change', sync);
-      sync();
-      wireAutoAdvance(grid);
-      // Aviso na próxima página (agenda/playoffs) depois de salvar; se voltou com erro, descarta
-      if (window.sessionStorage) {
-        if (document.querySelector('.alert-danger')) sessionStorage.removeItem('rt-flash');
-        document.getElementById('score-form').addEventListener('submit', (e) => {
-          const isReset = e.submitter && e.submitter.value === 'reset';
-          sessionStorage.setItem('rt-flash', JSON.stringify({ message: isReset ? 'Resultado zerado' : 'Resultado salvo', variant: 'success' }));
-        });
-      }
-    })();
+  script(src="/javascripts/pages/update-match.js")
