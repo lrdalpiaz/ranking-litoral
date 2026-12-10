@@ -108,6 +108,14 @@ html(lang="pt-br")
     script(src="/javascripts/aos.js")
     script.
       AOS.init({ duration: 800, once: true }); // Inicializa animações
+      // Altura do menu fixo, usada pelas barras de filtro que grudam no topo ao rolar
+      (function () {
+        const nav = document.querySelector('nav.navbar');
+        if (!nav) return;
+        const setNavHeight = () => document.documentElement.style.setProperty('--rt-nav-h', nav.offsetHeight + 'px');
+        setNavHeight();
+        window.addEventListener('resize', setNavHeight);
+      })();
     
     script(src="/javascripts/bootstrap.bundle.min.js")
     script(src="https://cdn.jsdelivr.net/npm/tom-select@2.5.2/dist/js/tom-select.complete.min.js")

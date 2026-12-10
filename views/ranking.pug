@@ -2,7 +2,7 @@ extends layout
 
 block content
   .container.mt-4#main-container(data-tournament=selectedTournament)
-    .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-3.mb-4(data-aos="fade-down")
+    .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-3.mb-3
       div
         h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") #[i.bi.bi-bar-chart-line.me-2(aria-hidden="true")] Classificação Oficial
         p.text-muted.small.mb-0 Confira os líderes e a zona de classificação do Litoral Tour
@@ -14,50 +14,43 @@ block content
         i.bi.bi-magic.me-2
         | Simular Resultados
 
-    //- BARRA DE FILTROS PADRONIZADA (Torneio + Classe)
-    .card.mb-5.border-0.shadow-sm(data-aos="fade-down" data-aos-delay="100")
-      .card-body.bg-white
-        .row.g-3.align-items-end
-          //- Filtro de Torneio / Temporada (33% da largura)
-          .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Torneio / Temporada
-            select.form-select.form-select-sm.border-success(style="height: 38px;" onchange=`location.href='/matches/ranking?tournamentId=' + this.value`)
-              if tournaments && tournaments.length > 0
-                each t in tournaments
-                  option(value=t._id.toString() selected=(t._id.toString() === selectedTournament))= t.name
-              else
-                option(disabled) Nenhum torneio encontrado
-          
-          //- Filtro de Classes usando Nav-Pills (66% da largura)
-          .col-md-8
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Classe Classificação
-            //- Contêiner ajustado: removeu o overflow e travou a largura total
-            .w-100
-              //- display: flex com gap: 0px transforma a lista em uma barra contínua sem quebras
-              ul.nav.nav-pills#classTabs(role="tablist" style="height: 38px; display: flex; gap: 0px; border-radius: 6px; overflow: hidden; background-color: #f8f9fa; border: 1px solid #dee2e6;")
-                - var activeClassSet = false
-                each cls in CLASSES
-                  - var hasData = tournamentData && tournamentData[cls] && Object.keys(tournamentData[cls]).length > 0
-                  - var isFirst = !activeClassSet && hasData
-                  if isFirst
-                    - activeClassSet = true
+    //- Temporada (rola com a página)
+    .mb-2
+      label.small.text-uppercase.fw-bold.text-muted.mb-1(for="season-select") #[i.bi.bi-trophy.me-1(aria-hidden="true")] Temporada
+      select#season-select.form-select.form-select-sm(onchange=`location.href='/matches/ranking?tournamentId=' + this.value`)
+        if tournaments && tournaments.length > 0
+          each t in tournaments
+            option(value=t._id.toString() selected=(t._id.toString() === selectedTournament))= t.name
+        else
+          option(disabled) Nenhuma temporada cadastrada
 
-                  //- flex: 1 força a divisão matemática exata do espaço (todas as letras ganham larguras idênticas)
-                  li(style="flex: 1; display: flex;")
-                    button.nav-link.w-100.h-100.d-flex.align-items-center.justify-content-center(
-                      class=isFirst ? 'active' : ''
-                      id=`tab-${cls}`
-                      data-bs-toggle="pill"
-                      data-bs-target=`#class-${cls}`
-                      type="button"
-                      role="tab"
-                      style="font-size: 0.85rem; padding: 0; border-radius: 0px;"
-                      disabled=!hasData
-                    )= `${cls}`
+    //- Classes: ficam fixas no topo ao rolar
+    .filter-sticky.mb-3
+      .d-flex.align-items-center.gap-2
+        span.filter-label Classe
+        ul.nav.nav-pills.flex-nowrap.flex-grow-1.gap-1#classTabs(role="tablist")
+          - var activeClassSet = false
+          each cls in CLASSES
+            - var hasData = tournamentData && tournamentData[cls] && Object.keys(tournamentData[cls]).length > 0
+            - var isFirst = !activeClassSet && hasData
+            if isFirst
+              - activeClassSet = true
+            li.nav-item.flex-fill(role="presentation")
+              button.nav-link.w-100.py-1.px-0(
+                class=isFirst ? 'active' : ''
+                id=`tab-${cls}`
+                data-bs-toggle="pill"
+                data-bs-target=`#class-${cls}`
+                type="button"
+                role="tab"
+                aria-label=`Classe ${cls}`
+                style="font-size: 0.85rem; margin: 0;"
+                disabled=!hasData
+              )= cls
 
     //- CONTEÚDO DAS TABELAS
     - var activePaneSet = false
-    .tab-content.mt-4(data-aos="fade-up" data-aos-delay="200")
+    .tab-content.mt-2
       each cls in CLASSES
         - var hasData = tournamentData && tournamentData[cls] && Object.keys(tournamentData[cls]).length > 0
         - var isFirstPane = !activePaneSet && hasData
@@ -69,56 +62,39 @@ block content
             each groupNumber in Object.keys(tournamentData[cls]).sort()
               .mb-5
                 h5.fw-bold.text-uppercase.mb-3(style="color: var(--clay-orange); letter-spacing: 0.5px;") #[i.bi.bi-people.me-2(aria-hidden="true")] Grupo #{groupNumber}
-                .card.shadow-sm.border-0
-                  .card-body.p-0
-                    .table-responsive
-                      table.table.table-hover.mb-0(style="font-size: 0.9rem;")
-                        thead.table-light
-                          tr
-                          th.text-center(style="width: 60px") #
-                          th.align-middle
-                            //- Adiciona o mesmo recuo invisível para alinhar o texto com os avatares abaixo
-                            .d-flex.align-items-center
-                              .d-inline-block(style="width: 20px; margin-right: 0.5rem; flex-shrink: 0;")
-                              span Atleta
-                          th.text-center(style="width: 80px") Pts
-                          th.text-center(style="width: 80px") V
-                          th.text-center(style="width: 80px") J
-                          th.text-center(style="width: 90px") Sets (S)
-                          th.text-center(style="width: 90px") Games (G)
-                        tbody
-                          each athlete, idx in tournamentData[cls][groupNumber]
-                           tr(class=idx < 2 ? 'table-success' : '' style="transition: all 0.2s;")
-                             td.text-center.align-middle.fw-bold= idx + 1
-                             td.align-middle.fw-bold
-                               //- d-flex com gap alinha todos os blocos horizontalmente de forma idêntica
-                               .d-flex.align-items-center
-                                 //- Contêiner de tamanho fixo para o ícone de classificação (evita o desalinhamento)
-                                 .d-inline-block.text-center.me-2(style="width: 20px; flex-shrink: 0;")
-                                   if idx < 2
-                                     i.bi.bi-check-circle-fill.text-success(style="font-size: 0.85rem;")
-                                   else
-                                     //- Espaço vazio com a mesma largura para manter o alinhamento
-                                     span(style="display: inline-block; width: 20px;")
-                                   //- Nome do Atleta
-                                 span= athlete.name
-                             
-                             //- Coluna de pontos destacada em azul original
-                             td.text-center.align-middle.fw-bold.table-primary(style="background-color: rgba(var(--rt-clay-rgb), 0.08) !important; color: var(--rt-clay-dark) !important;")= athlete.points
-                             
-                             td.text-center.align-middle= athlete.wins
-
-                             td.text-center.align-middle= athlete.matches
-                             
-                             //- Saldo de Sets com formatação de cor (+ / -)
-                             - var setDiff = athlete.sWon - athlete.sLost
-                             td.text-center.align-middle(class=setDiff > 0 ? 'text-success fw-bold' : (setDiff < 0 ? 'text-danger' : 'text-muted'))
-                               = `${setDiff > 0 ? '+' : ''}${setDiff}`
-                             
-                             //- Saldo de Games com formatação de cor (+ / -)
-                             - var gameDiff = athlete.gFav - athlete.gAg
-                             td.text-center.align-middle(class=gameDiff > 0 ? 'text-success fw-bold' : (gameDiff < 0 ? 'text-danger' : 'text-muted'))
-                               = `${gameDiff > 0 ? '+' : ''}${gameDiff}`
+                .card.shadow-sm.border-0.overflow-hidden.league-wrap
+                  .table-responsive
+                    table.table.league-table
+                      thead
+                        tr
+                          th.text-center(style="width: 52px" scope="col") #
+                          th(scope="col") Atleta
+                          th.text-center(scope="col" title="Pontos") Pts
+                          th.text-center(scope="col" title="Vitórias") V
+                          th.text-center(scope="col" title="Jogos") J
+                          th.text-center.col-detail(scope="col" title="Saldo de sets") Sets
+                          th.text-center.col-detail(scope="col" title="Saldo de games") Games
+                      tbody
+                        each athlete, idx in tournamentData[cls][groupNumber]
+                          - var inZone = idx < 2
+                          - var setDiff = athlete.sWon - athlete.sLost
+                          - var gameDiff = athlete.gFav - athlete.gAg
+                          tr(class=inZone ? 'in-zone' : '')
+                            td.text-center
+                              span.pos= idx + 1
+                            td.fw-semibold= athlete.name
+                            td.text-center.pts= athlete.points
+                            td.text-center= athlete.wins
+                            td.text-center.text-muted= athlete.matches
+                            td.text-center.col-detail(class=setDiff > 0 ? 'text-success fw-bold' : (setDiff < 0 ? 'text-danger' : 'text-muted'))
+                              = `${setDiff > 0 ? '+' : ''}${setDiff}`
+                            td.text-center.col-detail(class=gameDiff > 0 ? 'text-success fw-bold' : (gameDiff < 0 ? 'text-danger' : 'text-muted'))
+                              = `${gameDiff > 0 ? '+' : ''}${gameDiff}`
+                  .d-flex.justify-content-between.align-items-center.px-3.py-2.border-top
+                    span.league-legend
+                      span.dot(aria-hidden="true")
+                      | Zona de classificação para os playoffs
+                    button.btn.btn-link.btn-sm.p-0.d-sm-none.toggle-details(type="button" aria-expanded="false") Ver saldos
           else
             //- Fallback caso a classe esteja oculta/vazia
             .text-center.py-4.text-muted.small Nenhuns dados para esta classe.
@@ -129,3 +105,14 @@ block content
           i.bi.bi-clipboard-x.display-1.text-muted
           p.lead.mt-3 Nenhuma chave de grupos gerada para este torneio.
           p.text-muted Vincule jogadores às classes para computar os resultados.
+
+  script.
+    // Celular: mostra/esconde as colunas de saldo (sets e games)
+    document.querySelectorAll('.toggle-details').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const wrap = btn.closest('.league-wrap');
+        const on = wrap.classList.toggle('show-details');
+        btn.textContent = on ? 'Ocultar saldos' : 'Ver saldos';
+        btn.setAttribute('aria-expanded', on);
+      });
+    });

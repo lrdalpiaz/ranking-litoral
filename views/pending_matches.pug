@@ -1,533 +1,60 @@
 extends layout
 
 block content
-  .container.mt-4#main-container(data-class=selectedClass data-group=selectedGroup data-tournament=selectedTournament data-admin-phone=(adminUser && adminUser.role === 'admin' && adminUser.phone ? adminUser.phone.replace(/\D/g, '') : ''))
-    .d-flex.justify-content-between.align-items-center.mb-4(data-aos="fade-down")
-      h2.fw-bold.text-uppercase #[i.bi.bi-calendar3.me-2(aria-hidden="true")] Agenda de jogos
-      if selectedClass || selectedGroup
-        a.btn.btn-sm.btn-outline-danger.rounded-0(href="/matches/pending") Limpar Filtros
+  - var isAdmin = !!(user && user.role === 'admin')
+  .container.mt-4#main-container(
+    data-class=selectedClass
+    data-group=selectedGroup
+    data-tournament=selectedTournament
+    data-admin=(isAdmin ? '1' : '0')
+    data-admin-phone=(isAdmin && adminUser && adminUser.phone ? adminUser.phone.replace(/\D/g, '') : '')
+  )
+    .d-flex.justify-content-between.align-items-center.gap-2.mb-3
+      h2.fw-bold.text-uppercase.mb-0 #[i.bi.bi-calendar3.me-2(aria-hidden="true")] Agenda de jogos
+      a.btn.btn-sm.btn-outline-secondary.text-nowrap(href="/matches/pending" aria-label="Limpar filtros")
+        i.bi.bi-x-circle(aria-hidden="true")
+        span.d-none.d-sm-inline.ms-1 Limpar filtros
 
-    //- Filtros Persistentes
-    .card.border-0.shadow-sm.mb-4(data-aos="fade-down")
-      .card-body.bg-white.p-4
-        .row.align-items-end.g-2
-          //- Tournament
-          .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Temporada
-            select.form-select.form-select-sm.border-success(
-              style="height: 38px;" 
-              onchange=`location.href='/matches/pending?tournamentId=' + this.value + '&class=${selectedClass}&group=${selectedGroup}'`
-            )
-              if tournaments && tournaments.length > 0
-                each t in tournaments
-                  option(value=t._id.toString() selected=(t._id.toString() === selectedTournament)) #{t.name}
-              else
-                option(disabled) No tournaments found
-        
-          //- Class
-          .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Classe
-            .btn-group.w-100(style="height: 38px;")
-              each c in CLASSES
-                button.btn.btn-sm.filter-btn-class(
-                  type="button"
-                  onclick=`filterMatches('${c}', null)` 
-                  class=(selectedClass == c ? 'btn-success fw-bold' : 'btn-outline-success')
-                  data-class=c
-                )= c
-          
-          //- Filtro de Grupo
-          .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-people.me-1(aria-hidden="true")] Grupo
-            .btn-group.w-100(style="height: 38px;")
-              each g in [1, 2, 3, 4]
-                button.btn.btn-sm.filter-btn-group(
-                  type="button"
-                  onclick=`filterMatches(null, '${g}')` 
-                  class=(selectedGroup == g ? 'btn-dark fw-bold' : 'btn-outline-dark')
-                  data-group=g
-                )= g
+    //- Temporada (rola com a página)
+    .mb-2
+      label.filter-label.small.text-uppercase.fw-bold.text-muted.mb-1(for="season-select") #[i.bi.bi-trophy.me-1(aria-hidden="true")] Temporada
+      select#season-select.form-select.form-select-sm(
+        onchange=`location.href='/matches/pending?tournamentId=' + this.value + '&class=${selectedClass}&group=${selectedGroup}'`
+      )
+        if tournaments && tournaments.length > 0
+          each t in tournaments
+            option(value=t._id.toString() selected=(t._id.toString() === selectedTournament)) #{t.name}
+        else
+          option(disabled) Nenhuma temporada cadastrada
 
-    #matches-list-container
-      if matches.length > 0
-        - var currentRound = 0
-        each match, index in matches
-          if match.round !== currentRound
-            - currentRound = match.round
-            .mt-5.mb-3(data-aos="fade-right")
-              h4.text-uppercase.fw-900(style="color: var(--clay-orange); border-left: 4px solid var(--clay-orange); padding-left: 15px;")
-  
-                | Semana #{currentRound} 
-                small.text-muted.fs-6.ms-2 — Data limite: #{formatDate(match.deadline)}
+    //- Classe e grupo: ficam fixos no topo ao rolar
+    .filter-sticky.mb-3
+      .row.g-2.align-items-center
+        .col-12.col-md-7.d-flex.align-items-center.gap-2
+          span.filter-label Classe
+          .btn-group.flex-grow-1(role="group" aria-label="Classe")
+            each c in CLASSES
+              button.btn.btn-sm.filter-btn-class(
+                type="button"
+                class=(selectedClass == c ? 'btn-success fw-bold' : 'btn-outline-success')
+                aria-pressed=(selectedClass == c ? 'true' : 'false')
+                data-class=c
+              )= c
+        .col-12.col-md-5.d-flex.align-items-center.gap-2
+          span.filter-label Grupo
+          .btn-group.flex-grow-1(role="group" aria-label="Grupo")
+            each g in [1, 2, 3, 4]
+              button.btn.btn-sm.filter-btn-group(
+                type="button"
+                class=(selectedGroup == g ? 'btn-dark fw-bold' : 'btn-outline-dark')
+                aria-pressed=(selectedGroup == g ? 'true' : 'false')
+                data-group=g
+              )= g
 
-                //- Botão integrado de exportação (Apenas para o Administrador logado)
-                if user && user.role === 'admin'
-                  - var cleanAdminPhone = adminUser.phone ? adminUser.phone.replace(/\D/g, '') : ''
-                  span.ms-3.btn-export-whatsapp(
-                    data-admin-phone=cleanAdminPhone
-                    data-round=currentRound
-                    data-deadline=formatDate(match.deadline)
-                    data-tournament=selectedTournament
-                    title="Exportar Boletim da Semana para o WhatsApp"
-                    style="cursor: pointer; font-size: 1.1rem; display: inline-block; vertical-align: middle;"
-                    class="icon-whatsapp"
-                    onclick="exportWeeklyBulletin(this)"
-                  ) #[i.bi.bi-whatsapp(aria-hidden="true")]
-          .card.mb-2.border-0.shadow-sm(data-aos="fade-up" data-aos-delay=(index % 5) * 50)
-            .card-body.py-3(id=`match-row-${match._id}` class=match.played ? 'bg-light' : '')
-              //- Dentro do card-body do loop de matches
-              .row.align-items-center
-                //- Status (Aumente para col-md-1 se necessário)
-                .col-md-2.text-center.border-end
-                  - var outcome = match.played ? ScoreRules.matchOutcome(match) : null
-                  span.badge.rounded-pill(id=`status-${match._id}` class=!match.played ? 'bg-warning text-dark' : (outcome.result === 'not_played' ? 'bg-dark' : 'bg-secondary'))
-                    = !match.played ? 'PENDENTE' : (outcome.result === 'not_played' ? 'NÃO REALIZADO' : 'FINALIZADO')
-              
-                //- Confronto (Ajustado para col-md-8 para dar mais espaço ao centro)
-                .col-md-8
-                  .row.align-items-center.text-center(id=`match-row-${match._id}`)
+    //- Os cards são montados por /javascripts/agenda.js a partir destes dados
+    script#matches-data(type="application/json")!= safeJson(matches)
+    #matches-list-container(aria-live="polite")
 
-                    //- JOGADOR 1
-                    .col-12.col-md-3.mb-2.mb-md-0.d-flex.align-items-center.justify-content-center.gap-1
-                      span.fw-bold.text-uppercase.small= match.player1Id.name
-
-                      if match.player1Id && match.player1Id.phone
-                        - var cleanPhone1 = match.player1Id.phone.replace(/\D/g, '')
-                        - var nameP1 = match.player1Id.nickname || match.player1Id.name
-                        a(
-                          href=`https://wa.me/55${cleanPhone1}?text=Olá%20${encodeURIComponent(nameP1)},%20sou%20seu%20adversário%20no%20Ranking%20do%20tênis.%20Vamos%20agendar%20nosso%20jogo?`
-                          target="_blank"
-                          title="Chamar no WhatsApp"
-                          style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;"
-                          class="icon-whatsapp"
-                          onclick="event.stopPropagation();"
-                        ) #[i.bi.bi-whatsapp(aria-hidden="true")]
-
-                    //- CONTAINER DO PLACAR
-                    .col-12.col-md-6.my-2.my-md-0(id=`score-container-${match._id}`)
-                      if !match.played
-                        span.text-muted vs
-                      else if outcome.result === 'not_played'
-                        span.badge.bg-secondary 0x0 · não realizado
-                      else if outcome.walkover
-                        span.badge.bg-info.text-dark.text-wrap.mw-100(style="line-height: 1.35;")= `WO · vitória de ${outcome.winner === 'p1' ? match.player1Id.name : match.player2Id.name}`
-                      else
-                        .d-flex.justify-content-center.gap-1
-                          span.badge.bg-dark= `${match.set1.p1}-${match.set1.p2}`
-                          span.badge.bg-dark= `${match.set2.p1}-${match.set2.p2}`
-                          if match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0)
-                            span.badge.bg-danger= `TB:${match.set3.p1}-${match.set3.p2}`
-
-                    //- JOGADOR 2
-                    .col-12.col-md-3.mt-2.mt-md-0.d-flex.align-items-center.justify-content-center.gap-1
-                      span.fw-bold.text-uppercase.small= match.player2Id.name
-
-                      if match.player2Id && match.player2Id.phone
-                        - var cleanPhone2 = match.player2Id.phone.replace(/\D/g, '')
-                        - var nameP2 = match.player2Id.nickname || match.player2Id.name
-                        a(
-                          href=`https://wa.me/55${cleanPhone2}?text=Olá%20${encodeURIComponent(nameP2)},%20sou%20seu%20adversário%20no%20Ranking%20do%20tênis.%20Vamos%20agendar%20nosso%20jogo?`
-                          target="_blank"
-                          title="Chamar no WhatsApp"
-                          style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;"
-                          class="icon-whatsapp"
-                          onclick="event.stopPropagation();"
-                        ) #[i.bi.bi-whatsapp(aria-hidden="true")]
-                
-                //- Ação
-                .col-md-2.text-end(id=`action-container-${match._id}`)
-                  //- (Botão de edit/score que já tínhamos)
-                  //- - var userEmail = user ? user.email : null
-                  - var canEdit = user && (user.role === 'admin')
-                  //- - var canEdit = user && (user.role === 'admin' || userEmail === match.player1Id.email || userEmail === match.player2Id.email)
-  
-    
-                  if canEdit
-                    button.btn.btn-sm.w-100(
-                      class=match.played ? 'btn-outline-secondary' : 'btn-success'
-                      onclick=`enableInlineEdit('${match._id}', ${JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3, result: match.result, played: match.played })})`
-                    )
-                      i.bi.bi-pencil-square.me-1
-                      span= match.played ? 'Alterar' : 'Salvar'
-                  else
-                    span.badge.bg-light.text-muted Somente Visualização
-
-      else
-        .text-center.py-5
-          p.text-muted No matches for this selection.
-
-  //- SCRIPT PARA EDIÇÃO IN-LINE
   script(src="/javascripts/scoreRules.js")
-  script.
-    const originalRows = {};
-
-    // Badges de status e placar (mesma regra do servidor: ScoreRules)
-    function statusBadgeHtml(match) {
-      const o = match.played ? ScoreRules.matchOutcome(match) : null;
-      const cls = !match.played ? 'bg-warning text-dark' : (o.result === 'not_played' ? 'bg-dark' : 'bg-secondary');
-      const label = !match.played ? 'PENDENTE' : (o.result === 'not_played' ? 'NÃO REALIZADO' : 'FINALIZADO');
-      return `<span class="badge rounded-pill ${cls}" id="status-${match._id}">${label}</span>`;
-    }
-
-    function scoreBadgesHtml(match, name1, name2) {
-      if (!match.played) return '<span class="text-muted">vs</span>';
-      const o = ScoreRules.matchOutcome(match);
-      if (o.result === 'not_played') return '<span class="badge bg-secondary">0x0 · não realizado</span>';
-      if (o.walkover) return `<span class="badge bg-info text-dark text-wrap mw-100" style="line-height: 1.35;">WO · vitória de ${escapeHtml(o.winner === 'p1' ? name1 : name2)}</span>`;
-      const s = (set) => `${Number(set && set.p1) || 0}-${Number(set && set.p2) || 0}`;
-      const tb = match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0) ? `<span class="badge bg-danger">TB:${s(match.set3)}</span>` : '';
-      return `<div class="d-flex justify-content-center gap-1"><span class="badge bg-dark">${s(match.set1)}</span><span class="badge bg-dark">${s(match.set2)}</span>${tb}</div>`;
-    }
-
-    function playerNames(id) {
-      const spans = document.getElementById(`match-row-${id}`).querySelectorAll('span.fw-bold.text-uppercase');
-      return [spans[0] ? spans[0].textContent.trim() : 'Jogador 1', spans[1] ? spans[1].textContent.trim() : 'Jogador 2'];
-    }
-
-    function currentOutcome(match) {
-      if (!match.played) return 'normal';
-      const o = ScoreRules.matchOutcome(match);
-      if (o.result === 'not_played') return 'not_played';
-      return o.walkover ? `wo_${o.winner}` : 'normal';
-    }
-
-    function enableInlineEdit(id, match) {
-      const scoreContainer = document.getElementById(`score-container-${id}`);
-      const actionContainer = document.getElementById(`action-container-${id}`);
-      const statusBadge = document.getElementById(`status-${id}`);
-      const row = document.getElementById(`match-row-${id}`);
-      const [name1, name2] = playerNames(id);
-      const outcome = currentOutcome(match);
-      const v = (set, p) => (match.played && outcome === 'normal' && match[set] && match[set][p] ? match[set][p] : '');
-
-      // Salva o estado atual ANTES de transformar em inputs
-      originalRows[id] = {
-        scoreHTML: scoreContainer.innerHTML,
-        actionHTML: actionContainer.innerHTML,
-        statusHTML: statusBadge ? statusBadge.outerHTML : '',
-        rowClass: row.className
-      };
-      row.classList.add('flex-column', 'flex-md-row', 'gap-3', 'gap-md-0');
-
-      const input = (set, p) => `<input type="number" min="0" id="s${set}${p}-${id}" class="form-control form-control-sm text-center score-${id}" style="width:45px" value="${v('set' + set, p)}">`;
-      const opt = (value, label) => `<option value="${value}" ${outcome === value ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-
-      scoreContainer.innerHTML = `
-        <select id="outcome-${id}" class="form-select form-select-sm mb-2" onchange="syncOutcome('${id}')">
-          ${opt('normal', 'Placar do jogo')}
-          ${opt('wo_p1', 'WO — vitória de ' + name1)}
-          ${opt('wo_p2', 'WO — vitória de ' + name2)}
-          ${opt('not_played', 'Não realizado / WO duplo (0x0)')}
-        </select>
-        <div class="row g-2 justify-content-center w-100" id="sets-${id}">
-          <div class="col-4 col-md-auto text-center">
-            <small class="d-block text-muted" style="font-size:0.6rem">SET 1</small>
-            <div class="d-flex gap-1 justify-content-center">${input(1, 'p1')}${input(1, 'p2')}</div>
-          </div>
-          <div class="col-4 col-md-auto text-center">
-            <small class="d-block text-muted" style="font-size:0.6rem">SET 2</small>
-            <div class="d-flex gap-1 justify-content-center">${input(2, 'p1')}${input(2, 'p2')}</div>
-          </div>
-          <div class="col-4 col-md-auto text-center bg-warning bg-opacity-10 rounded px-1">
-            <small class="d-block text-danger fw-bold" style="font-size:0.55rem">TIE-BREAKÃO</small>
-            <div class="d-flex gap-1 justify-content-center">${input(3, 'p1')}${input(3, 'p2')}</div>
-          </div>
-        </div>
-        <small class="d-block text-danger mt-1" id="error-${id}"></small>`;
-
-      actionContainer.innerHTML = `
-        <div class="d-flex flex-row flex-md-column gap-2 w-100">
-          <button class="btn btn-sm btn-success flex-grow-1" onclick="saveInline('${id}')">
-            <i class="bi bi-check-circle-fill"></i> SALVAR
-          </button>
-          <button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="cancelInline('${id}')">
-            <i class="bi bi-x-circle-fill"></i> VOLTAR
-          </button>
-        </div>`;
-      syncOutcome(id);
-    }
-
-    function syncOutcome(id) {
-      const isScore = document.getElementById(`outcome-${id}`).value === 'normal';
-      document.querySelectorAll(`.score-${id}`).forEach((i) => { i.disabled = !isScore; });
-      document.getElementById(`sets-${id}`).style.opacity = isScore ? '1' : '0.35';
-    }
-
-    function cancelInline(id) {
-      const data = originalRows[id];
-      const row = document.getElementById(`match-row-${id}`);
-
-      // Restaura HTML e Classes originais
-      document.getElementById(`score-container-${id}`).innerHTML = data.scoreHTML;
-      document.getElementById(`action-container-${id}`).innerHTML = data.actionHTML;
-      row.className = data.rowClass;
-
-      const statusElement = document.getElementById(`status-${id}`);
-      if (statusElement) statusElement.outerHTML = data.statusHTML;
-    }
-
-    async function saveInline(id) {
-      const val = (k) => document.getElementById(`${k}-${id}`).value;
-      const scoreData = {
-        outcome: val('outcome'),
-        s1p1: val('s1p1'), s1p2: val('s1p2'),
-        s2p1: val('s2p1'), s2p2: val('s2p2'),
-        s3p1: val('s3p1'), s3p2: val('s3p2'),
-      };
-      const errorEl = document.getElementById(`error-${id}`);
-
-      // Validação imediata no navegador (o servidor valida de novo)
-      const check = ScoreRules.validateResult(scoreData);
-      if (!check.ok) { errorEl.textContent = check.error; return; }
-
-      try {
-        const response = await fetch(`/matches/update/${id}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(scoreData)
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.success) {
-          errorEl.textContent = result.error || 'Erro ao salvar.';
-          return;
-        }
-
-        const saved = result.match;
-        const [name1, name2] = playerNames(id);
-        const row = document.getElementById(`match-row-${id}`);
-        row.className = originalRows[id].rowClass;
-        document.getElementById(`score-container-${id}`).innerHTML = scoreBadgesHtml(saved, name1, name2);
-        const statusBadge = document.getElementById(`status-${id}`);
-        if (statusBadge) statusBadge.outerHTML = statusBadgeHtml(saved);
-
-        const editData = escapeHtml(JSON.stringify({ set1: saved.set1, set2: saved.set2, set3: saved.set3, result: saved.result, played: saved.played }));
-        document.getElementById(`action-container-${id}`).innerHTML = `
-          <button class="btn btn-sm btn-outline-secondary w-100" onclick='enableInlineEdit("${id}", ${editData})'>
-            <i class="bi bi-pencil-square me-1"></i> Alterar
-          </button>`;
-      } catch (err) {
-        errorEl.textContent = 'Erro de comunicação ao salvar.';
-      }
-    }
-
-    async function filterMatches(newClass, newGroup) {
-      const container = document.getElementById('main-container');
-      const tId = container.getAttribute('data-tournament');
-      const activeClass = newClass || container.getAttribute('data-class');
-      const activeGroup = newGroup || container.getAttribute('data-group');
-  
-      try {
-        const response = await fetch(`/matches/filter?tournamentId=${tId}&class=${activeClass}&group=${activeGroup}`);
-        const data = await response.json();
-  
-        if (data.matches) {
-          // CORREÇÃO AQUI: O nome deve bater com a definição abaixo
-          updateFilterUI(activeClass, activeGroup);
-          
-          renderMatchesList(data.matches, data.user);
-          
-          container.setAttribute('data-class', activeClass);
-          container.setAttribute('data-group', activeGroup);
-          
-          const newUrl = `/matches/pending?tournamentId=${tId}&class=${activeClass}&group=${activeGroup}`;
-          window.history.pushState({ path: newUrl }, '', newUrl);
-        }
-      } catch (err) {
-        console.error("Erro ao filtrar:", err);
-      }
-    }
-  
-    // DEFINIÇÃO DA FUNÇÃO (Certifique-se de que o nome é este)
-    function updateFilterUI(cls, grp) {
-      document.querySelectorAll('.filter-btn-class').forEach(btn => {
-        if (btn.getAttribute('data-class') === cls) {
-          btn.classList.replace('btn-outline-success', 'btn-success');
-          btn.classList.add('fw-bold');
-        } else {
-          btn.classList.replace('btn-success', 'btn-outline-success');
-          btn.classList.remove('fw-bold');
-        }
-      });
-  
-      document.querySelectorAll('.filter-btn-group').forEach(btn => {
-        if (btn.getAttribute('data-group') == grp) {
-          btn.classList.replace('btn-outline-dark', 'btn-dark');
-          btn.classList.add('fw-bold');
-        } else {
-          btn.classList.replace('btn-dark', 'btn-outline-dark');
-          btn.classList.remove('fw-bold');
-        }
-      });
-    }
-
-    function renderMatchesList(matches, user) {
-        const listContainer = document.querySelector('#matches-list-container');
-        console.log("Limpando container:", listContainer); // Veja se ele aponta para o lugar certo
-        
-        // Use textContent para garantir que o navegador limpe até nós de texto órfãos
-        while (listContainer.firstChild) {
-            listContainer.removeChild(listContainer.firstChild);
-        }
-    
-        if (!matches || matches.length === 0) {
-            listContainer.innerHTML = '<p class="text-center py-5">Sem jogos.</p>';
-            return;
-        }
-    
-        let currentRound = 0;
-        matches.forEach((match, index) => {
-            // Cabeçalho da Semana
-            if (match.round !== currentRound) {
-                currentRound = match.round;
-                const mainContainer = document.getElementById('main-container');
-                const adminPhone = user && user.phone ? user.phone.replace(/\D/g, '') : '';
-                const activeTournamentId = document.getElementById('main-container').getAttribute('data-tournament');
-
-                // 2. Formata a data limite de forma amigável para passar como atributo
-                const formattedDeadline = new Date(match.deadline).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
-
-                // 3. SEU SCRIPT ATUALIZADO: Injeta o botão com verificação se o usuário é administrador
-                const showExportButton = adminPhone !== '';
-
-                const roundHeader = `
-                    <div class="mt-5 mb-3" data-aos="fade-right">
-                        <h4 class="text-uppercase fw-900" style="color: var(--clay-orange); border-left: 4px solid var(--clay-orange); padding-left: 15px;">
-                            Semana ${currentRound} 
-                            <small class="text-muted fs-6 ms-2">— Data limite: ${formattedDeadline}</small>
-
-                            ${showExportButton ? `
-                                <span class="ms-3 btn-export-whatsapp"
-                                      data-admin-phone="${adminPhone}"
-                                      data-round="${currentRound}"
-                                      data-tournament="${activeTournamentId}"
-                                      data-deadline="${formattedDeadline}"
-                                      title="Exportar Boletim da Semana para o WhatsApp"
-                                      style="cursor: pointer; font-size: 1.1rem; display: inline-block; vertical-align: middle;"
-                                      onclick="exportWeeklyBulletin(this)"><i class="bi bi-whatsapp" aria-hidden="true"></i></span>
-                            ` : ''}
-                        </h4>
-                    </div>`;
-                listContainer.insertAdjacentHTML('beforeend', roundHeader);
-            }
-    
-            // Lógica de Permissão de Edição
-            //- const userEmail = user ? user.email : null;
-            //- const canEdit = user && (user.role === 'admin' || userEmail === match.player1Id.email || userEmail === match.player2Id.email);
-            const canEdit = user && (user.role === 'admin');
-            const delay = (index % 5) * 50;
-            const scoreHtml = scoreBadgesHtml(match, match.player1Id && match.player1Id.name, match.player2Id && match.player2Id.name);
-            const p1Phone = match.player1Id && match.player1Id.phone ? match.player1Id.phone.replace(/\D/g, '') : null;
-            const p1Name = match.player1Id ? (match.player1Id.nickname || match.player1Id.name) : "";
-            const linkP1 = p1Phone
-                ? `<a href="https://wa.me/55${p1Phone}?text=Olá%20${encodeURIComponent(p1Name)},%20sou%20seu%20adversário%20no%20Litoral%20Tour.%20Vamos%20agendar%20nosso%20jogo?" target="_blank" title="Chamar no WhatsApp" style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;" class="icon-whatsapp" onclick="event.stopPropagation();"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>`
-                : '';
-
-            const p2Phone = match.player2Id && match.player2Id.phone ? match.player2Id.phone.replace(/\D/g, '') : null;
-            const p2Name = match.player2Id ? (match.player2Id.nickname || match.player2Id.name) : "";
-            const linkP2 = p2Phone
-                ? `<a href="https://wa.me/55${p2Phone}?text=Olá%20${encodeURIComponent(p2Name)},%20sou%20seu%20adversário%20no%20Litoral%20Tour.%20Vamos%20agendar%20nosso%20jogo?" target="_blank" title="Chamar no WhatsApp" style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;" class="icon-whatsapp" onclick="event.stopPropagation();"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>`
-                : '';
-
-            // SEU HTML ORIGINAL (Apenas adicionado d-flex e os links nas colunas dos jogadores)
-            const matchHTML = `
-                <div class="card mb-2 border-0 shadow-sm" data-aos="fade-up" data-aos-delay="${delay}">
-                  <div class="card-body py-3 ${match.played ? 'bg-light' : ''}" id="match-row-${match._id}">
-
-                    <div class="row align-items-center">
-
-                      <div class="col-md-2 text-center border-end">
-                        ${statusBadgeHtml(match)}
-                      </div>
-
-                      <div class="col-md-8">
-                        <div class="row align-items-center text-center" id="match-row-${match._id}">
-
-                          <!-- JOGADOR 1: Adicionado alinhamento d-flex e variável do link -->
-                          <div class="col-12 col-md-3 mb-2 mb-md-0 d-flex align-items-center justify-content-center gap-1">
-                            <span class="fw-bold text-uppercase small">${escapeHtml(match.player1Id.name)}</span>
-                            ${linkP1}
-                          </div>
-
-                          <div class="col-12 col-md-6 my-2 my-md-0" id="score-container-${match._id}">
-                            ${scoreHtml}
-                          </div>
-
-                          <!-- JOGADOR 2: Adicionado alinhamento d-flex e variável do link -->
-                          <div class="col-12 col-md-3 mt-2 mt-md-0 d-flex align-items-center justify-content-center gap-1">
-                            <span class="fw-bold text-uppercase small">${escapeHtml(match.player2Id.name)}</span>
-                            ${linkP2}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="col-md-2 text-end" id="action-container-${match._id}">
-                         ${canEdit ? `
-                             <button class="btn btn-sm w-100 ${match.played ? 'btn-outline-secondary' : 'btn-success'}"
-                                     onclick='enableInlineEdit("${match._id}", ${escapeHtml(JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3, result: match.result, played: match.played }))})'>
-                                 <i class="bi bi-pencil-square me-1"></i>
-                                 ${match.played ? 'Alterar' : 'Salvar'}
-                             </button>
-                         ` : '<span class="badge bg-light text-muted">Somente Visualização</span>'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-            `;
-            
-            listContainer.insertAdjacentHTML('beforeend', matchHTML);
-        });
-    
-        // REINICIALIZA O AOS para animar os novos itens
-        if (typeof AOS !== 'undefined') AOS.refresh();
-    }
-    
-    async function exportWeeklyBulletin(element) {
-        const adminPhone = element.getAttribute('data-admin-phone');
-        const round = element.getAttribute('data-round');
-        const tournamentId = element.getAttribute('data-tournament');
-        const deadline = element.getAttribute('data-deadline');
-
-        if (!adminPhone) {
-            alert("O seu cadastro de administrador não possui um número de telefone cadastrado.");
-            return;
-        }
-
-        try {
-            // Busca os dados consolidados em JSON direto da API do servidor
-            const response = await fetch(`/matches/admin/export-week/${round}?tournamentId=${tournamentId}`);
-
-            const result = await response.json();
-
-            if (!result.success) {
-                alert("Erro ao buscar jogos: " + result.error);
-                return;
-            }
-
-            const bulletin = result.bulletin;
-            let messageText = `Jogos até ${deadline}:\n`;
-
-            // Varre as categorias agrupadas (Classe A, Classe B, etc)
-            for (const [className, matches] of Object.entries(bulletin)) {
-                messageText += `\n*${className}*\n`;
-
-                matches.forEach(match => {
-                    messageText += `${match.p1} ${match.score} ${match.p2}\n`;
-                });
-            }
-
-            // Se a semana estiver totalmente vazia no banco
-            if (Object.keys(bulletin).length === 0) {
-                alert("Nenhum confronto localizado nesta semana para exportação.");
-                return;
-            }
-
-            // Abre o link do WhatsApp oficial em uma nova aba
-            const whatsappUrl = `https://wa.me/55${adminPhone}?text=${encodeURIComponent(messageText)}`;
-            window.open(whatsappUrl, '_blank');
-
-        } catch (err) {
-            console.error(err);
-            alert("Erro técnico de comunicação ao gerar o boletim.");
-        }
-    }
-
+  script(src="/javascripts/scoreInput.js")
+  script(src="/javascripts/agenda.js")

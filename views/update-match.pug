@@ -14,7 +14,7 @@ block content
     .row.justify-content-center
       .col-md-8
         .card.shadow.border-0.mb-4
-          .card-header.bg-tennis.text-white.text-center.py-3
+          .card-header.bg-success.text-white.text-center.py-3
             h4.mb-0.fw-bold #[i.bi.bi-pencil-square.me-2(aria-hidden="true")] #{match.played ? 'Alterar resultado' : 'Lançar resultado'}
             if match.isPlayoff
               small.text-uppercase= `Classe ${match.className} — Playoff ${match.playoffKey || ''}`
@@ -28,16 +28,17 @@ block content
                 = error
 
             form#score-form(action=`/matches/update/${match._id}` method="POST")
-              //- Cabeçalho do Placar
-              .row.align-items-center.text-center.mb-4
-                .col-5
-                  h3.fw-bold.text-primary.mb-1= p1Name
-                  span.badge.bg-dark Jogador 1
-                .col-2
-                  span.display-6.text-muted vs
-                .col-5
-                  h3.fw-bold.text-primary.mb-1= p2Name
-                  span.badge.bg-dark Jogador 2
+              //- Os dois atletas
+              .versus.mb-4
+                div
+                  p.versus-name= p1Name
+                  if match.player1Id && match.player1Id.nickname && match.player1Id.nickname !== p1Name
+                    .versus-sub= match.player1Id.nickname
+                span.versus-vs vs
+                div
+                  p.versus-name= p2Name
+                  if match.player2Id && match.player2Id.nickname && match.player2Id.nickname !== p2Name
+                    .versus-sub= match.player2Id.nickname
 
               //- Tipo de resultado
               .mb-4
@@ -49,36 +50,25 @@ block content
                   if !match.isPlayoff
                     option(value="not_played" selected=currentOutcome === 'not_played') Não realizado / WO duplo (0x0, ninguém pontua)
 
-              //- Grid de Sets
-              .row.g-4#score-inputs
-                each set in [1, 2]
-                  .col-md-4
-                    .card.border-0.shadow-sm
-                      .card-body.text-center
-                        label.form-label.fw-bold.text-success= `Set ${set}`
-                        .input-group
-                          input.form-control.form-control-lg.text-center.score-input(
-                            name=`s${set}p1` type="number" min="0" max="7"
-                            value=val(`s${set}p1`, match[`set${set}`] && match[`set${set}`].p1))
-                          span.input-group-text :
-                          input.form-control.form-control-lg.text-center.score-input(
-                            name=`s${set}p2` type="number" min="0" max="7"
-                            value=val(`s${set}p2`, match[`set${set}`] && match[`set${set}`].p2))
-
-                //- SUPER TIEBREAK (Set 3)
-                .col-md-4
-                  .card.border-0.shadow-sm.bg-warning.bg-opacity-10
-                    .card-body.text-center
-                      label.form-label.fw-bold.text-danger TIE-BREAKÃO
-                      .input-group
-                        input.form-control.form-control-lg.text-center.score-input(
-                          name="s3p1" type="number" min="0"
-                          value=(val('s3p1', match.set3 && match.set3.p1) || ''))
-                        span.input-group-text :
-                        input.form-control.form-control-lg.text-center.score-input(
-                          name="s3p2" type="number" min="0"
-                          value=(val('s3p2', match.set3 && match.set3.p2) || ''))
-                      small.text-muted.mt-2 (Apenas se 1-1 nos sets)
+              //- Placar: atletas nas linhas, sets nas colunas (teclado numérico no celular)
+              .bg-white.rounded-3.p-3.shadow-sm
+                .score-grid#score-inputs
+                  span
+                  span.grid-head Set 1
+                  span.grid-head Set 2
+                  span.grid-head.tb Tie-breakão
+                  each p, pi in ['p1', 'p2']
+                    span.grid-player= pi === 0 ? p1Name : p2Name
+                    each set in [1, 2]
+                      input.score-input(
+                        name=`s${set}${p}` type="number" inputmode="numeric" min="0" max="7"
+                        aria-label=`Set ${set} — ${pi === 0 ? p1Name : p2Name}`
+                        value=val(`s${set}${p}`, match[`set${set}`] && match[`set${set}`][p]))
+                    input.score-input.tb(
+                      name=`s3${p}` type="number" inputmode="numeric" min="0"
+                      aria-label=`Tie-breakão — ${pi === 0 ? p1Name : p2Name}`
+                      value=(val(`s3${p}`, match.set3 && match.set3[p]) || ''))
+                .small.text-muted.mt-2 Tie-breakão só quando os sets ficam 1-1.
 
               //- Ações do Formulário
               .d-grid.gap-2.mt-5
@@ -108,15 +98,18 @@ block content
           br
           | 2-0 = 3 pts · 2-1 = 2 pts / 1 pt · WO = 3 pts (6-0 6-0) / 0 · Não realizado = ninguém pontua.
 
+  script(src="/javascripts/scoreInput.js")
   script.
     (function () {
       const outcome = document.getElementById('outcome');
-      const inputs = document.querySelectorAll('#score-inputs .score-input');
+      const grid = document.getElementById('score-inputs');
+      const inputs = grid.querySelectorAll('.score-input');
       function sync() {
         const isScore = outcome.value === 'normal';
         inputs.forEach((i) => { i.disabled = !isScore; });
-        document.getElementById('score-inputs').style.opacity = isScore ? '1' : '0.35';
+        grid.classList.toggle('is-disabled', !isScore);
       }
       outcome.addEventListener('change', sync);
       sync();
+      wireAutoAdvance(grid);
     })();
