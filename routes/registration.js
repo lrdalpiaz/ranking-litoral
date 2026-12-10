@@ -25,8 +25,11 @@ router.post('/submit', async (req, res) => {
         if (!phone || phone.length < 14) {
             return res.status(400).json({ success: false, error: 'O telefone informado é inválido.' });
         }
-        if (!password || password.length < 6) {
+        if (!password || typeof password !== 'string' || password.length < 6) {
             return res.status(400).json({ success: false, error: 'A senha deve ter no mínimo 6 caracteres.' });
+        }
+        if (password === '123456') {
+            return res.status(400).json({ success: false, error: 'Escolha uma senha diferente de 123456.' });
         }
 
         const formattedEmail = email.trim().toLowerCase();
@@ -38,20 +41,23 @@ router.post('/submit', async (req, res) => {
         }
 
         // 3. Cria o novo usuário de forma direta na coleção User
+        // Apelido é opcional: sem ele, o nome de exibição é o primeiro nome
+        const displayName = (nickname && nickname.trim()) || fullName.trim().split(/\s+/)[0];
+
         const newUser = new User({
-            name: nickname ? nickname.trim() : "",
+            name: displayName,
             fullName: fullName.trim(),
             nickname: nickname ? nickname.trim() : "",
             email: formattedEmail,
             phone: phone.trim(),
-            password: password, // Lembre-se de rodar bcrypt.hash(password, 10) se seu sistema exigir hash
+            password: password, // O hook pre('save') do model grava o hash bcrypt
             role: 'player',      // Todo cadastro público nasce como papel de jogador padrão
             status: 'pending'
         });
 
         await newUser.save();
 
-        res.json({ success: true, message: 'Cadastro realizado com sucesso! Você já pode fazer login.' });
+        res.json({ success: true, message: 'Cadastro realizado com sucesso! Aguarde a aprovação do administrador para fazer login.' });
     } catch (err) {
         console.error("Erro ao cadastrar jogador:", err);
         res.status(500).json({ success: false, error: 'Erro interno do servidor ao criar conta.' });

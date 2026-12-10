@@ -58,3 +58,30 @@ O sistema é uma plataforma web responsiva de gerenciamento de campeonatos de t�
 *   *Testar persistência AJAX*: Mudar de aba nas categorias de jogos e validar se o emoji `📞` e o botão `📲` continuam visíveis e com as URLs corretas após a renderização dinâmica.
 *   *Testar propagação de eventos*: Clicar no emoji de telefone dentro do card de jogos e garantir que a janela inline de edição do placar **não** seja ativada.
 
+
+---
+
+## 5. Rodando localmente (testes)
+
+Pré-requisitos: Node 24 (`nvm use`, veja `.nvmrc`) e Docker.
+
+```bash
+cp .env.example .env          # ajuste SESSION_SECRET
+npm install
+npm run db:up                 # MongoDB local em 127.0.0.1:27017
+npm run seed:dev              # APAGA o banco local e cria admin, 8 jogadores e uma temporada
+npm run dev                   # http://localhost:3000 (reinicia ao salvar arquivos)
+```
+
+Login de teste: `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` (admin) e `ana@local.test` … `hugo@local.test` com `DEV_PLAYER_PASSWORD`.
+O `seed:dev` se recusa a rodar se `MONGODB_URI` não apontar para um banco local.
+
+### Senhas
+- As senhas são gravadas com bcrypt. Senhas antigas em texto puro são convertidas no primeiro login
+  ou de uma vez com `npm run migrate:passwords` (dry run) / `npm run migrate:passwords -- --apply`.
+- A senha padrão antiga `123456` não é mais aceita. Para gerar uma senha temporária:
+  `npm run reset-password -- email@dominio.com`.
+
+### Variáveis obrigatórias
+`MONGODB_URI` e `SESSION_SECRET`. Sem elas o app não sobe. Em produção use `NODE_ENV=production`
+(cookie de sessão só via HTTPS e sem stack trace nas páginas de erro).

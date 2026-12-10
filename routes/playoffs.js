@@ -1,10 +1,10 @@
 var express = require('express');
 var router = express.Router();
 const Match = require('../models/Match');
+const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const { calculateStanding } = require('../public/javascripts/rankingLogic');
-const { log } = require('debug/src/browser');
 
 router.post('/lock-groups/:tournamentId', async (req, res) => {
     try {
@@ -14,14 +14,14 @@ router.post('/lock-groups/:tournamentId', async (req, res) => {
         
         // 1. Busca todos os jogos do torneio para calcular as classificações reais
         const allMatches = await Match.find({ tournamentId })
-            .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-            .populate('player2Id')
+            .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+            .populate('player2Id', PLAYER_PUBLIC_FIELDS)
             .lean();
         console.log("All matches:", allMatches);
         // 2. Busca todas as estruturas de playoffs criadas que ainda não foram jogadas
         const playoffMatches = await Match.find({ tournamentId, isPlayoff: true, played: false })
-            .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-            .populate('player2Id');
+            .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+            .populate('player2Id', PLAYER_PUBLIC_FIELDS);
 
         console.log("Playoff matches:", playoffMatches);
         // Mapeamos os classificados por [Classe][Grupo] = [1º colocado, 2º colocado]
@@ -133,8 +133,8 @@ router.get('/admin', async (req, res) => {
             className: selectedClass,
             isPlayoff: { $ne: true }
         })
-        .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-        .populate('player2Id')
+        .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+        .populate('player2Id', PLAYER_PUBLIC_FIELDS)
         .lean();
 
         const activeGroups = [...new Set(
@@ -271,8 +271,8 @@ router.get('/matches', async (req, res) => {
             className: selectedClass,
             isPlayoff: true
         })
-        .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-        .populate('player2Id')
+        .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+        .populate('player2Id', PLAYER_PUBLIC_FIELDS)
         .lean();
 
         const stages = {

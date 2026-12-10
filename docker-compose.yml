@@ -1,0 +1,12 @@
+# MongoDB local para desenvolvimento/testes: docker compose up -d
+services:
+  mongo:
+    image: mongo:7
+    container_name: ranking-litoral-mongo
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:

@@ -1,6 +1,7 @@
 var express = require('express');
 var router = express.Router();
 const Match = require('../models/Match');
+const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const Tournament = require('../models/Tournament');
 
 router.get('/', async (req, res) => {
@@ -16,8 +17,8 @@ try {
             tournamentId: selectedTournament, 
             className: selectedClass 
         })
-        .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-        .populate('player2Id')
+        .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+        .populate('player2Id', PLAYER_PUBLIC_FIELDS)
         .lean();
 
         // 2. Extrai de forma única quais grupos realmente existem para ESTA classe específica

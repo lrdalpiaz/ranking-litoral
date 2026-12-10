@@ -1,10 +1,11 @@
 var express = require('express');
 var router = express.Router();
 const Match = require('../models/Match');
+const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const { calculateStanding } = require('../public/javascripts/rankingLogic');
-const { log } = require('debug/src/browser');
+const { requireAdmin } = require('../middleware/auth');
 
 router.get('/pending', async (req, res) => {
     try {
@@ -28,10 +29,9 @@ router.get('/pending', async (req, res) => {
         if (req.session.userId) {
             adminUser = await User.findById(req.session.userId).lean();
         }
-        console.log("Admin: ", adminUser);
         const matches = await Match.find(query)
-            .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-            .populate('player2Id')
+            .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+            .populate('player2Id', PLAYER_PUBLIC_FIELDS)
             .sort({ round: 1, className: 1, groupNumber: 1 })
             .lean()
             .exec();
@@ -67,8 +67,8 @@ router.get('/admin/export-week/:round', async (req, res) => {
             tournamentId: tournamentId,
             isPlayoff: false // 👈 Evita misturar jogos de mata-mata aqui
         })
-        .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-        .populate('player2Id')
+        .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+        .populate('player2Id', PLAYER_PUBLIC_FIELDS)
         .sort({ className: 1, groupNumber: 1, player1: 1 })
         .lean();
 
@@ -126,13 +126,12 @@ router.get('/filter', async (req, res) => {
         
         // const matches = await Match.find(query).sort({ round: 1 });
         const matches = await Match.find(query)
-            .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-            .populate('player2Id')
+            .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+            .populate('player2Id', PLAYER_PUBLIC_FIELDS)
             .sort({ round: 1, className: 1, groupNumber: 1 })
             .lean()
             .exec();
         // Retornamos os dados e o usuário logado para controle de permissão no front
-        console.log(req.session);
         res.json({ 
             matches, 
             user: req.session.userEmail ? { email: req.session.userEmail, phone: req.session.phone, role: req.session.role } : null
@@ -143,11 +142,11 @@ router.get('/filter', async (req, res) => {
 });
 
 // Abre o formulário de placar para um jogo específico
-router.get('/score/:id', async (req, res) => {
+router.get('/score/:id', requireAdmin, async (req, res) => {
     try {
         const match = await Match.findById(req.params.id)
-                .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-                .populate('player2Id')
+                .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+                .populate('player2Id', PLAYER_PUBLIC_FIELDS)
                 .lean();
         if (!match) return res.status(404).send("Match not found");
 
@@ -157,7 +156,8 @@ router.get('/score/:id', async (req, res) => {
     }
 });
 
-router.post('/update/:id', async (req, res) => {
+// Somente admin pode lançar/alterar/zerar placares (antes a rota não checava nada)
+router.post('/update/:id', requireAdmin, async (req, res) => {
     try {
         const matchId = req.params.id;
         
@@ -218,8 +218,7 @@ router.post('/update/:id', async (req, res) => {
             const setsP1 = (s1p1 > s1p2 ? 1 : 0) + (s2p1 > s2p2 ? 1 : 0);
             const setsP2 = (s1p2 > s1p1 ? 1 : 0) + (s2p2 > s2p1 ? 1 : 0);
             
-            let winnerName = "";
-            let winnerEmail = "";
+            let winnerId;
 
             // Verifica vitória direta por 2-0 ou decisão por Super Tie-break no 3º set
             if (setsP1 === 2 || (setsP1 === 1 && setsP2 === 1 && s3p1 > s3p2)) {
@@ -283,8 +282,8 @@ router.get('/ranking', async (req, res) => {
 
         // 2. Busca apenas as partidas vinculadas ao torneio selecionado (sempre com .lean())
         const allMatches = await Match.find({ tournamentId: selectedTournament })
-            .populate('player1Id') // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
-            .populate('player2Id')
+            .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
+            .populate('player2Id', PLAYER_PUBLIC_FIELDS)
             .lean();
         const tournamentData = {};
 

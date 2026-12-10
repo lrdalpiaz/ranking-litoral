@@ -83,18 +83,21 @@ router.post('/change-password', async (req, res) => {
             return res.status(400).json({ success: false, error: 'A nova senha deve ter no mínimo 6 caracteres.' });
         }
 
-        // Busca o usuário para conferir a senha antiga
-        const user = await User.findById(req.session.userId);
-        
-        // Substitua pelo seu método de validação real (Ex: bcrypt.compare ou comparação direta temporária)
-        const isMatch = (currentPassword === user.password); // AJUSTE AQUI SE USAR BCRYPT: await bcrypt.compare(currentPassword, user.password)
-        
-        if (!isMatch) {
+        if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+            return res.status(400).json({ success: false, error: 'Dados inválidos.' });
+        }
+        if (newPassword === '123456') {
+            return res.status(400).json({ success: false, error: 'Escolha uma senha diferente da senha padrão.' });
+        }
+
+        // Busca o usuário (incluindo o hash, que por padrão não é carregado) para conferir a senha antiga
+        const user = await User.findById(req.session.userId).select('+password');
+        if (!user || !(await user.verifyPassword(currentPassword))) {
             return res.status(400).json({ success: false, error: 'A senha atual informada está incorreta.' });
         }
 
-        // Grava a nova senha (lembre-se de rodar o hash de bcrypt se o seu sistema exigir)
-        user.password = newPassword; 
+        // O hook pre('save') do model gera o hash bcrypt
+        user.password = newPassword;
         await user.save();
 
         res.json({ success: true, message: 'Senha alterada com sucesso!' });

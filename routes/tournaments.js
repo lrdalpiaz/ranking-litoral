@@ -3,6 +3,7 @@ var router = express.Router();
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const Match = require('../models/Match');
+const { requireAdmin } = require('../middleware/auth');
 
 function generateSchedule(players, startDate) {
     const schedule = [];
@@ -40,7 +41,7 @@ function generateSchedule(players, startDate) {
     return schedule;
 }
 
-router.post('/create', async (req, res) => {
+router.post('/create', requireAdmin, async (req, res) => {
     try {
         const { name, startDate } = req.body;
         const tournament = await Tournament.create({ name, startDate });
@@ -87,10 +88,10 @@ router.post('/create', async (req, res) => {
 });
 
 // Abre o formulário de criação do campeonato
-router.get('/new', async (req, res) => {
+router.get('/new', requireAdmin, async (req, res) => {
     try {
         // Busca todos os jogadores cadastrados na collection 'user'
-        const players = await User.find().sort({ name: 1 });
+        const players = await User.find().select('name nickname email').sort({ name: 1 }).lean();
         res.render('create-tournament', { players });
     } catch (err) {
         res.status(500).send("Erro ao carregar jogadores.");

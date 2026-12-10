@@ -5,6 +5,7 @@ var cookieParser = require('cookie-parser');
 var logger = require('morgan');
 const mongoose = require('mongoose');
 const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
 require('dotenv').config();
 
 var indexRouter = require('./routes/index');
@@ -18,7 +19,15 @@ var profileRouter = require('./routes/profile');
 var groupRouter = require('./routes/group');
 var app = express();
 
-const mongoURI = process.env.MONGODB_URI || "mongodb+srv://lrdalpiaz:REMOVIDO@cluster0.lgxrw0w.mongodb.net/ranking_test?appName=Cluster0";
+// Segredos vêm SEMPRE do ambiente (.env local ou variáveis do servidor). Nada de valor padrão no código.
+const mongoURI = process.env.MONGODB_URI;
+const sessionSecret = process.env.SESSION_SECRET;
+if (!mongoURI || !sessionSecret) {
+  console.error('❌ Defina MONGODB_URI e SESSION_SECRET (veja .env.example).');
+  process.exit(1);
+}
+const isProduction = process.env.NODE_ENV === 'production';
+
 mongoose.connect(mongoURI)
   .then(() => console.log("✅ Conectado ao MongoDB Atlas com sucesso!"))
   .catch((err) => console.error("❌ Erro ao conectar ao MongoDB:", err));
@@ -31,12 +40,19 @@ app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
+// Atrás de proxy HTTPS (Render, Railway, Nginx...) para o cookie 'secure' funcionar
+if (isProduction) app.set('trust proxy', 1);
+
 app.use(session({
-  secret: 'REMOVIDO', // Use uma string longa
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
-  cookie: { 
-    secure: false, // Deixe false se não tiver HTTPS configurado ainda
+  // Sessões salvas no Mongo: sobrevivem a restart e não vazam memória
+  store: MongoStore.create({ mongoUrl: mongoURI, collectionName: 'sessions' }),
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProduction, // Em produção o cookie só trafega via HTTPS
     maxAge: 1000 * 60 * 60 * 24 // Login dura 24 horas
   }
 }));
@@ -69,11 +85,7 @@ app.use('/group', groupRouter);
 app.use(function(req, res, next) {
   next(createError(404));
 });
-const PORT = 3000;
-
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Servidor rodando em todas as interfaces na porta ${PORT}`);
-});
+// O servidor HTTP é iniciado em bin/www (npm start / npm run dev), usando a variável PORT.
 
 // error handler
 app.use(function(err, req, res, next) {

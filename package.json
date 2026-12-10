@@ -3,10 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "node ./bin/www"
+    "start": "node ./bin/www",
+    "dev": "node --watch ./bin/www",
+    "db:up": "docker compose up -d mongo",
+    "db:down": "docker compose down",
+    "seed:dev": "node scripts/seed-dev.js",
+    "migrate:passwords": "node scripts/migrate-passwords.js",
+    "reset-password": "node scripts/reset-password.js"
   },
   "dependencies": {
     "aos": "^2.3.4",
+    "bcryptjs": "^3.0.3",
+    "connect-mongo": "^6.0.0",
     "cookie-parser": "~1.4.4",
     "debug": "~2.6.9",
     "dotenv": "^17.4.1",
@@ -16,5 +24,8 @@
     "mongoose": "^9.4.1",
     "morgan": "~1.9.1",
     "pug": "2.0.0-beta11"
+  },
+  "engines": {
+    "node": ">=20.19.0"
   }
 }
