@@ -1,0 +1,22 @@
+{
+  "name": "Ranking Top Litoral Norte - RS",
+  "short_name": "Ranking Top",
+  "description": "Agenda, classificação e playoffs do Ranking Top de tênis do Litoral Norte/RS.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/matches/pending",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b4d3e",
+  "theme_color": "#1b4d3e",
+  "icons": [
+    { "src": "/images/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Agenda", "url": "/matches/pending", "icons": [{ "src": "/images/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Classificação", "url": "/matches/ranking", "icons": [{ "src": "/images/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

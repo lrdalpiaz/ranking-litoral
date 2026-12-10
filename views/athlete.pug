@@ -1,0 +1,152 @@
+extends layout
+
+//- Placar de um jogo do ponto de vista do atleta
+mixin scoreCells(m)
+  if m.walkover
+    span.set-cell.wo WO
+  else if m.score
+    each s, i in m.score
+      span.set-cell(class=[s[0] > s[1] ? 'won' : '', i === 2 ? 'tb' : ''])= s[0] + '-' + s[1]
+
+mixin resultBadge(status)
+  case status
+    when 'win'
+      span.ath-res.win(title="Vitória") V
+    when 'loss'
+      span.ath-res.loss(title="Derrota") D
+    when 'pending'
+      span.ath-res.pending(title="Pendente") #[i.bi.bi-hourglass-split(aria-hidden="true")]
+    default
+      span.ath-res.none(title="Não realizado") –
+
+mixin opponentLink(o)
+  if o
+    a.ath-opp(href=`/atleta/${o.id}`)= o.name
+  else
+    span.text-muted Folga
+
+block content
+  include mixins/page
+  - var t = profile.totals
+  - var signed = (n) => (n > 0 ? '+' : '') + n
+  .container.mt-4#main-container
+    +pageHeader('person-badge', athlete.name, athlete.nickname && athlete.nickname !== athlete.name ? `“${athlete.nickname}”` : (isMe ? 'Seu histórico no Ranking Top' : 'Histórico no Ranking Top'))
+      if profile.currentClass
+        span.ath-class-pill
+          small Classe
+          strong= profile.currentClass
+
+    if !profile.seasons.length
+      .empty-state
+        i.bi.bi-person(aria-hidden="true")
+        p.empty-title Ainda sem jogos registrados
+        p.empty-hint O histórico aparece aqui depois da primeira temporada.
+    else
+      //- Números gerais
+      .ath-stats
+        .ath-stat
+          span.ath-stat-value= t.played
+          span.ath-stat-label Jogos
+        .ath-stat
+          span.ath-stat-value #{t.wins}#[small.text-muted –#{t.losses}]
+          span.ath-stat-label Vitórias–derrotas
+        .ath-stat
+          span.ath-stat-value= t.winRate === null ? '–' : t.winRate + '%'
+          span.ath-stat-label Aproveitamento
+        .ath-stat
+          span.ath-stat-value= t.titles
+          span.ath-stat-label= t.titles === 1 ? 'Título' : 'Títulos'
+      p.ath-substats
+        span Sets #[strong #{t.sWon}–#{t.sLost}]
+        span Games #[strong #{t.gFav}–#{t.gAg}]
+        span Tie-breakão #[strong #{t.tbWins}–#{t.tbLosses}]
+        if t.woWins || t.woLosses
+          span WO #[strong #{t.woWins}–#{t.woLosses}]
+        if t.notPlayed
+          span Não realizados #[strong= t.notPlayed]
+
+      if profile.recent.length
+        .ath-recent
+          span.filter-label Últimos jogos
+          each r in profile.recent
+            span.ath-res(class=r.status === 'win' ? 'win' : 'loss' title=`${r.status === 'win' ? 'Vitória' : 'Derrota'} contra ${r.opponent ? r.opponent.name : ''} (${r.seasonName}, ${r.label})`)= r.status === 'win' ? 'V' : 'D'
+
+      //- Evolução de classe
+      if profile.classPath.length
+        .week-header
+          h3.week-title #[i.bi.bi-graph-up-arrow.me-2(aria-hidden="true")] Evolução de classe
+        ol.ath-path
+          each c in profile.classPath
+            li.ath-step(class=c.move ? `move-${c.move}` : '')
+              if c.move === 'up'
+                span.ath-move(title="Subiu de classe") #[i.bi.bi-arrow-up(aria-hidden="true")] #[span.visually-hidden Subiu]
+              else if c.move === 'down'
+                span.ath-move(title="Desceu de classe") #[i.bi.bi-arrow-down(aria-hidden="true")] #[span.visually-hidden Desceu]
+              span.ath-step-class= c.className
+              span.ath-step-name= c.name
+              if c.position
+                span.ath-step-pos #{c.position}º de #{c.groupSize}
+              if c.playoff
+                span.ath-step-po(class=c.playoff === 'Campeão' ? 'champ' : '')
+                  if c.playoff === 'Campeão'
+                    i.bi.bi-trophy-fill.me-1(aria-hidden="true")
+                  = c.playoff
+
+      //- Confrontos diretos
+      if profile.headToHead.length
+        .week-header
+          h3.week-title #[i.bi.bi-people.me-2(aria-hidden="true")] Confrontos diretos
+        .card.shadow-sm.border-0.overflow-hidden
+          .table-responsive
+            table.table.league-table.ath-h2h
+              thead
+                tr
+                  th(scope="col") Adversário
+                  th.text-center(scope="col" title="Vitórias") V
+                  th.text-center(scope="col" title="Derrotas") D
+                  th(scope="col") Último jogo
+              tbody
+                each h in profile.headToHead
+                  tr
+                    td.fw-semibold
+                      +opponentLink(h.opponent)
+                    td.text-center.fw-bold(class=h.wins > h.losses ? 'text-success' : '')= h.wins
+                    td.text-center.fw-bold(class=h.losses > h.wins ? 'text-danger' : '')= h.losses
+                    td
+                      .d-flex.align-items-center.gap-1.flex-wrap
+                        +resultBadge(h.last.status)
+                        +scoreCells(h.last)
+                        small.text-muted.ms-1.d-none.d-md-inline= h.last.seasonName
+
+      //- Histórico por temporada
+      .week-header
+        h3.week-title #[i.bi.bi-clock-history.me-2(aria-hidden="true")] Histórico
+      each s in profile.seasons
+        section.ath-season
+          header.ath-season-head
+            div
+              h4.ath-season-name= s.name
+              p.ath-season-meta
+                if s.className
+                  span Classe #{s.className}#{s.groupNumber ? ', Grupo ' + s.groupNumber : ''}
+                if s.position
+                  span #{s.position}º de #{s.groupSize}#{s.groupDone ? '' : ' (em andamento)'}
+                if s.standing
+                  span #{s.standing.points} pts
+                if s.playoff
+                  span.ath-step-po(class=s.playoff.label === 'Campeão' ? 'champ' : '')= s.playoff.label
+            a.btn.btn-sm.btn-outline-success(href=`/matches/ranking?tournamentId=${s.tournamentId}` aria-label=`Classificação da ${s.name}`)
+              i.bi.bi-bar-chart-line(aria-hidden="true")
+          ul.ath-matches
+            each m in s.matches
+              li.ath-match(class=`st-${m.status}`)
+                span.ath-match-label= m.label
+                span.ath-match-opp
+                  +opponentLink(m.opponent)
+                span.ath-match-score
+                  +scoreCells(m)
+                  if m.status === 'pending'
+                    small.text-muted Pendente
+                  else if m.status === 'not_played'
+                    small.text-muted Não realizado
+                +resultBadge(m.status)

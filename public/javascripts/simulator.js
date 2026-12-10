@@ -97,7 +97,7 @@ function updateSimulation() {
       return `
       <tr class="${idx < 2 ? 'in-zone' : ''}">
         <td class="text-center"><span class="pos">${idx + 1}</span></td>
-        <td class="fw-semibold">${escapeHtml(p.name)}</td>
+        <td class="fw-semibold"><a class="player-link" href="/atleta/${encodeURIComponent(p.id)}">${escapeHtml(p.name)}</a></td>
         <td class="text-center pts">${p.points}</td>
         <td class="text-center">${p.wins}</td>
         <td class="text-center text-muted">${p.matches}</td>

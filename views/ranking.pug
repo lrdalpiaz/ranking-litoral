@@ -48,7 +48,8 @@ block content
                           tr(class=inZone ? 'in-zone' : '')
                             td.text-center
                               span.pos= idx + 1
-                            td.fw-semibold= athlete.name
+                            td.fw-semibold
+                              a.player-link(href=`/atleta/${athlete.id}`)= athlete.name
                             td.text-center.pts= athlete.points
                             td.text-center= athlete.wins
                             td.text-center.text-muted= athlete.matches

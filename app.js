@@ -17,6 +17,7 @@ const tournamentsRouter = require('./routes/tournaments');
 const registrationRouter = require('./routes/registration');
 const profileRouter = require('./routes/profile');
 const groupRouter = require('./routes/group');
+const athletesRouter = require('./routes/athletes');
 const app = express();
 
 // Segredos vêm SEMPRE do ambiente (.env local ou variáveis do servidor). Nada de valor padrão no código.
@@ -106,6 +107,7 @@ app.use('/tournaments', tournamentsRouter);
 app.use('/registration', registrationRouter);
 app.use('/profile', profileRouter);
 app.use('/group', groupRouter);
+app.use('/atleta', athletesRouter);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {

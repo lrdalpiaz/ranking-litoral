@@ -49,10 +49,17 @@
     return { status: 'done', label: 'Finalizado', winner: o.winner, cells };
   }
 
+  // Nome do jogador com link para a página do atleta
+  function nameHtml(player, fallback) {
+    const name = esc(playerName(player, fallback));
+    const id = player && typeof player === 'object' && player._id;
+    return id ? `<a class="player-link" href="/atleta/${encodeURIComponent(id)}">${name}</a>` : name;
+  }
+
   function lineHtml(player, fallback, cells, isWinner) {
     return `
       <div class="match-line${isWinner ? ' winner' : ''}">
-        <span class="player">${esc(playerName(player, fallback))}${isWinner ? '<i class="bi bi-check-circle-fill winner-mark" aria-label="vencedor"></i>' : ''}${whatsappLink(player)}</span>
+        <span class="player">${nameHtml(player, fallback)}${isWinner ? '<i class="bi bi-check-circle-fill winner-mark" aria-label="vencedor"></i>' : ''}${whatsappLink(player)}</span>
         <span class="set-cells">${cells.join('')}</span>
       </div>`;
   }

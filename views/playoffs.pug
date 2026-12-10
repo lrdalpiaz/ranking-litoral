@@ -21,7 +21,7 @@ block content
           .d-flex.align-items-center.justify-content-between.py-1
             .d-flex.align-items-center.gap-2.flex-grow-1.min-width-0
               if match.player1Id && match.player1Id.name && match.player1Id.name !== ""
-                span.small.text-truncate(class=(po && po.winner === 'p1' ? 'fw-bold text-success' : 'fw-semibold'))= match.player1Id.name
+                a.small.text-truncate.player-link(href=`/atleta/${match.player1Id._id}` class=(po && po.winner === 'p1' ? 'fw-bold text-success' : 'fw-semibold'))= match.player1Id.name
               else if match.playoffStage === 'semifinal'
                 i.bi.bi-hourglass-split.text-muted.small
                 span.small.text-muted.fst-italic= match.playoffKey === 'S1' ? 'Vencedor de Q1' : 'Vencedor de Q3'
@@ -55,7 +55,7 @@ block content
           .d-flex.align-items-center.justify-content-between.py-1
             .d-flex.align-items-center.gap-2.flex-grow-1.min-width-0
               if match.player2Id && match.player2Id.name && match.player2Id.name !== ""
-                span.small.text-truncate(class=(po && po.winner === 'p2' ? 'fw-bold text-success' : 'fw-semibold'))= match.player2Id.name
+                a.small.text-truncate.player-link(href=`/atleta/${match.player2Id._id}` class=(po && po.winner === 'p2' ? 'fw-bold text-success' : 'fw-semibold'))= match.player2Id.name
               else if match.playoffStage === 'semifinal'
                 i.bi.bi-hourglass-split.text-muted.small
                 span.small.text-muted.fst-italic= match.playoffKey === 'S1' ? 'Vencedor de Q2' : 'Vencedor de Q4'

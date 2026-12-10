@@ -14,10 +14,15 @@ html(lang="pt-br")
       })()
     meta(name="color-scheme" content="light dark")
     title RANKING TOP LITORAL NORTE - RS
-    //- CONFIGURAÇÃO DO FAVICON
+    //- Ícones e app instalável (PWA)
     link(rel="icon" type="image/png" href="/images/favicon-32x32.png")
-    //- Se quiser suporte para dispositivos Apple (ícone na tela inicial)
-    link(rel="apple-touch-icon" href="/images/favicon-32x32.png")
+    link(rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png")
+    link(rel="manifest" href="/manifest.webmanifest")
+    meta(name="theme-color" content="#1b4d3e")
+    meta(name="mobile-web-app-capable" content="yes")
+    meta(name="apple-mobile-web-app-capable" content="yes")
+    meta(name="apple-mobile-web-app-status-bar-style" content="black-translucent")
+    meta(name="apple-mobile-web-app-title" content="Ranking Top")
     //- Bootstrap 5, ícones e fontes (servidos pelo próprio site, sem CDN)
     link(rel="stylesheet" href="/stylesheets/bootstrap.min.css")
     link(rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css")
@@ -30,7 +35,8 @@ html(lang="pt-br")
     //- Tema do site (tokens de cor e tipografia)
     link(rel="stylesheet" href="/stylesheets/theme.css")
     
-  body
+  //- data-rendered-at: hora em que o servidor montou a página (pwa.js avisa quando é uma cópia salva antiga)
+  body(data-rendered-at=Date.now())
     nav.navbar.navbar-expand-lg.navbar-dark.sticky-top.mb-4.shadow
       .container
         a.navbar-brand.d-flex.align-items-center(href="/matches/ranking") 
@@ -74,6 +80,10 @@ html(lang="pt-br")
                   span Olá, #{user.nickname || user.name}
                 
                 ul.dropdown-menu.dropdown-menu-end.border-0.shadow-sm.mt-2(aria-labelledby="userDropdown")
+                  li
+                    a.dropdown-item.py-2(href="/atleta/me")
+                      i.bi.bi-person-badge.me-2.text-muted
+                      | Meu histórico
                   li
                     //- LINK NOVO: Central de atualização de perfil e senhas
                     a.dropdown-item.py-2(href="/profile")
@@ -132,4 +142,5 @@ html(lang="pt-br")
     
     script(src="/javascripts/bootstrap.bundle.min.js")
     script(src="/javascripts/ui.js")
+    script(src="/javascripts/pwa.js")
     script(src="https://cdn.jsdelivr.net/npm/tom-select@2.5.2/dist/js/tom-select.complete.min.js")
