@@ -125,3 +125,25 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showPendingFlash);
   else showPendingFlash();
 })();
+
+// Menu do tema (Automático / Claro / Escuro)
+(function () {
+  const ICONS = { auto: 'bi-circle-half', light: 'bi-sun-fill', dark: 'bi-moon-stars-fill' };
+  function sync() {
+    const pref = window.rtTheme ? window.rtTheme.get() : 'auto';
+    document.querySelectorAll('[data-theme-set]').forEach((b) => {
+      const on = b.dataset.themeSet === pref;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-theme-icon]').forEach((i) => { i.className = `bi ${ICONS[pref]}`; });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-theme-set]');
+    if (!b || !window.rtTheme) return;
+    window.rtTheme.set(b.dataset.themeSet);
+    sync();
+  });
+  window.addEventListener('storage', sync);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync();
+})();

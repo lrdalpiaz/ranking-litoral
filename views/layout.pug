@@ -59,6 +59,27 @@ html(lang="pt-br")
                 i.bi.bi-diagram-3.me-1
                 | Playoffs
             
+            //- Tema: automático (segue o aparelho), claro ou escuro
+            li.nav-item.dropdown.ms-lg-2
+              button.nav-link.btn.btn-link.dropdown-toggle.d-flex.align-items-center.gap-1#themeDropdown(
+                type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tema da tela" title="Tema da tela"
+              )
+                i.bi.bi-circle-half(data-theme-icon aria-hidden="true")
+                span.d-lg-none.ms-1 Tema
+              ul.dropdown-menu.dropdown-menu-end.border-0.shadow-sm.mt-2(aria-labelledby="themeDropdown" role="menu")
+                li
+                  button.dropdown-item.py-2(type="button" role="menuitemradio" data-theme-set="auto")
+                    i.bi.bi-circle-half.me-2
+                    | Automático
+                li
+                  button.dropdown-item.py-2(type="button" role="menuitemradio" data-theme-set="light")
+                    i.bi.bi-sun-fill.me-2
+                    | Claro
+                li
+                  button.dropdown-item.py-2(type="button" role="menuitemradio" data-theme-set="dark")
+                    i.bi.bi-moon-stars-fill.me-2
+                    | Escuro
+
             //- ALTERAÇÃO: Menu dinâmico baseado na sessão do Usuário Logado
             if user
               li.nav-item.dropdown.ms-lg-3
