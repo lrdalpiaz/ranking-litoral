@@ -1,9 +1,5 @@
-console.log("=== SIMULADOR: CONTROLLER INICIADO CORRETAMENTE ===");
-console.log("Atletas recebidos no grupo:", players);
-console.log("Total de partidas recebidas:", initialMatches.length);
 
 window.addEventListener('DOMContentLoaded', () => {
-  console.log("DOM Carregado no Controller externo. Vinculando inputs...");
   
   document.querySelectorAll('.sim-input').forEach(input => {
     input.addEventListener('input', (e) => {
@@ -55,6 +51,8 @@ function updateSimulation() {
           player2Id: m.player2Id,
           className: m.className,
           groupNumber: m.groupNumber,
+          played: true,
+          result: m.result, // WO / não realizado seguem as mesmas regras do servidor
           set1: { p1: parseInt(m.set1?.p1) || 0, p2: parseInt(m.set1?.p2) || 0 },
           set2: { p1: parseInt(m.set2?.p1) || 0, p2: parseInt(m.set2?.p2) || 0 },
           set3: { p1: parseInt(m.set3?.p1) || 0, p2: parseInt(m.set3?.p2) || 0 }

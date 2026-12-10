@@ -5,6 +5,7 @@ const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const { calculateStanding } = require('../public/javascripts/rankingLogic');
+const ScoreRules = require('../public/javascripts/scoreRules');
 const { requireAdmin } = require('../middleware/auth');
 
 router.get('/pending', async (req, res) => {
@@ -80,29 +81,18 @@ router.get('/admin/export-week/:round', async (req, res) => {
                 bulletinData[className] = [];
             }
 
+            // Texto do placar no boletim: sets (2 X 0, 1 X 2), WO ou jogo não realizado
             let scoreText = "X";
-
             if (match.played) {
-                let setsP1 = 0;
-                let setsP2 = 0;
-
-                if ((match.set1.p1 || 0) > (match.set1.p2 || 0)) setsP1++;
-                else if ((match.set1.p2 || 0) > (match.set1.p1 || 0)) setsP2++;
-
-                if ((match.set2.p1 || 0) > (match.set2.p2 || 0)) setsP1++;
-                else if ((match.set2.p2 || 0) > (match.set2.p1 || 0)) setsP2++;
-
-                if (match.set3 && ((match.set3.p1 || 0) > 0 || (match.set3.p2 || 0) > 0)) {
-                    if ((match.set3.p1 || 0) > (match.set3.p2 || 0)) setsP1++;
-                    else if ((match.set3.p2 || 0) > (match.set3.p1 || 0)) setsP2++;
-                }
-
-                scoreText = `${setsP1} X ${setsP2}`;
+                const o = ScoreRules.matchOutcome(match);
+                if (o.result === 'not_played') scoreText = "(não realizado)";
+                else if (o.walkover) scoreText = `${o.sets.p1} X ${o.sets.p2} (WO)`;
+                else if (o.counted) scoreText = `${o.sets.p1} X ${o.sets.p2}`;
             }
 
             bulletinData[className].push({
-                p1: match.player1Id.name,
-                p2: match.player2Id.name,
+                p1: match.player1Id ? match.player1Id.name : '?',
+                p2: match.player2Id ? match.player2Id.name : '?',
                 score: scoreText
             });
         });
@@ -156,118 +146,90 @@ router.get('/score/:id', requireAdmin, async (req, res) => {
     }
 });
 
-// Somente admin pode lançar/alterar/zerar placares (antes a rota não checava nada)
+// Lança, altera ou zera o placar de uma partida (somente admin).
+// Aceita formulário (tela /matches/score/:id) ou JSON (edição inline na agenda).
+// Campos: outcome = 'normal' | 'wo_p1' | 'wo_p2' | 'not_played' | 'reset', s1p1..s3p2
 router.post('/update/:id', requireAdmin, async (req, res) => {
+    const wantsJson = req.is('application/json');
+    const backUrl = (m) => m.isPlayoff
+        ? `/playoffs/matches?tournamentId=${m.tournamentId}&class=${m.className}`
+        : `/matches/pending?tournamentId=${m.tournamentId}&class=${m.className}&group=${m.groupNumber || 1}`;
+
+    const fail = async (status, message, match) => {
+        if (wantsJson) return res.status(status).json({ success: false, error: message });
+        if (!match) return res.status(status).send(message);
+        const populated = await Match.findById(match._id)
+            .populate('player1Id', PLAYER_PUBLIC_FIELDS)
+            .populate('player2Id', PLAYER_PUBLIC_FIELDS)
+            .lean();
+        return res.status(status).render('update-match', { match: populated, error: message, submitted: req.body });
+    };
+
     try {
-        const matchId = req.params.id;
-        
-        // DETECTOR DE RESET: Se os campos principais vierem em branco do formulário
-        const isReset = req.body.s1p1 === "" && req.body.s1p2 === "" && req.body.s2p1 === "" && req.body.s2p2 === "";
+        const match = await Match.findById(req.params.id);
+        if (!match) return fail(404, 'Partida não encontrada.');
 
+        const body = req.body || {};
+        const blank = ['s1p1', 's1p2', 's2p1', 's2p2'].every((k) => body[k] === '' || body[k] === undefined);
+        const isReset = body.action === 'reset' || body.outcome === 'reset' || (!body.outcome && blank);
+
+        // Playoff: jogo seguinte da chave (para onde vai o vencedor)
+        const nextMatch = match.isPlayoff && match.nextPlayoffKey
+            ? await Match.findOne({ tournamentId: match.tournamentId, className: match.className, playoffKey: match.nextPlayoffKey, isPlayoff: true })
+            : null;
+        const nextSlot = match.nextPlayoffSlot === 'player1' ? 'player1Id' : 'player2Id';
+
+        // Zerar: volta a partida para "pendente".
+        // Em playoff só é permitido se a fase seguinte ainda não foi disputada (e a vaga dela é esvaziada).
         if (isReset) {
-            // 1. Busca os dados atuais da partida para avaliar as travas de segurança
-            const currentMatch = await Match.findById(matchId);
-            if (!currentMatch) return res.status(404).send("Partida não encontrada.");
-
-            // 🛑 TRAVA DE SEGURANÇA BLOQUEANTE: Se for Playoff (mata-mata), impede terminantemente o reset automático
-            if (currentMatch.isPlayoff) {
-                return res.status(400).send(`
-                    <script>
-                        alert("⚠️ Bloqueado: Partidas de Playoff (Mata-Mata) não podem ser resetadas automaticamente para evitar a quebra do chaveamento das próximas fases.");
-                        window.location.href = document.referrer;
-                    </script>
-                `);
+            if (nextMatch && nextMatch.played) {
+                return fail(409, `Zere antes o resultado do jogo ${nextMatch.playoffKey}, que já foi disputado.`, match);
             }
-
-            // 2. Executa o Reset (Apenas para Fase de Grupos) limpando os sets e voltando para "não jogada"
-            await Match.findByIdAndUpdate(matchId, {
-                set1: { p1: null, p2: null },
-                set2: { p1: null, p2: null },
-                set3: { p1: null, p2: null },
-                played: false
-            });
-
-            // 3. Redirecionamento inteligente do Reset para a fase de grupos
-            const urlParams = new URLSearchParams(req.headers.referer ? new URL(req.headers.referer).search : "");
-            const activeGroup = urlParams.get('group') || currentMatch.groupNumber || "1";
-            return res.redirect(`/matches/pending?tournamentId=${currentMatch.tournamentId}&class=${currentMatch.className}&group=${activeGroup}`);
-        }
-        // 1. Captura os dados do formulário (converta para número para não dar NaN)
-        const s1p1 = parseInt(req.body.s1p1) || 0;
-        const s1p2 = parseInt(req.body.s1p2) || 0;
-        const s2p1 = parseInt(req.body.s2p1) || 0;
-        const s2p2 = parseInt(req.body.s2p2) || 0;
-        const s3p1 = parseInt(req.body.s3p1) || 0;
-        const s3p2 = parseInt(req.body.s3p2) || 0;
-
-        // 2. Atualiza a partida atual no banco de dados
-        const match = await Match.findByIdAndUpdate(matchId, {
-            set1: { p1: s1p1, p2: s1p2 },
-            set2: { p1: s2p1, p2: s2p2 },
-            set3: { p1: s3p1, p2: s3p2 },
-            played: true
-        }, { new: true });
-
-        if (!match) return res.status(404).send("Partida não encontrada.");
-
-        // =====================================================================
-        // MOTOR DE AVANÇO AUTOMÁTICO (EFEITO DOMINÓ DOS PLAYOFFS)
-        // =====================================================================
-        if (match.isPlayoff && match.nextPlayoffKey) {
-            // Lógica oficial de tênis para descobrir o vencedor da partida
-            const setsP1 = (s1p1 > s1p2 ? 1 : 0) + (s2p1 > s2p2 ? 1 : 0);
-            const setsP2 = (s1p2 > s1p1 ? 1 : 0) + (s2p2 > s2p1 ? 1 : 0);
-            
-            let winnerId;
-
-            // Verifica vitória direta por 2-0 ou decisão por Super Tie-break no 3º set
-            if (setsP1 === 2 || (setsP1 === 1 && setsP2 === 1 && s3p1 > s3p2)) {
-                // winnerName = match.player1Id.name;
-                // winnerEmail = match.player1Id.email;
-                winnerId = match.player1Id;
-            } else {
-                // winnerName = match.player2Id.name;
-                // winnerEmail = match.player2.email;
-                winnerId = match.player2Id;
-            }
-
-            // Prepara a query dinâmica para injetar no slot correto (player1 ou player2) da próxima fase
-            const updateNextStageQuery = {};
-            if (match.nextPlayoffSlot === 'player1') {
-                // updateNextStageQuery.player1 = winnerName;
-                // updateNextStageQuery.player1Email = winnerEmail;
-                updateNextStageQuery.player1Id = winnerId;
-            } else {
-                // updateNextStageQuery.player2 = winnerName;
-                // updateNextStageQuery.player2Email = winnerEmail;
-                updateNextStageQuery.player2Id = winnerId;
-            }
-
-            // Atualiza o próximo jogo da árvore (Ex: se completou Q1, atualiza S1)
-            await Match.updateOne({
-                tournamentId: match.tournamentId,
-                className: match.className,
-                playoffKey: match.nextPlayoffKey,
-                isPlayoff: true
-            }, updateNextStageQuery);
+            if (nextMatch && match.played) await Match.updateOne({ _id: nextMatch._id }, { $set: { [nextSlot]: null } });
+            match.set1 = { p1: null, p2: null };
+            match.set2 = { p1: null, p2: null };
+            match.set3 = { p1: null, p2: null };
+            match.result = null;
+            match.played = false;
+            await match.save();
+            return wantsJson ? res.json({ success: true, match: match.toObject() }) : res.redirect(backUrl(match));
         }
 
-        // =====================================================================
-        // REDIRECIONAMENTO INTELIGENTE (FIM DO JSON NA TELA)
-        // =====================================================================
+        const validation = ScoreRules.validateResult(body, { isPlayoff: match.isPlayoff });
+        if (!validation.ok) return fail(400, validation.error, match);
+
+        const { result, set1, set2, set3 } = validation.value;
+
+        // Playoff: o vencedor avança para o próximo jogo da chave
+        let nextUpdate = null;
         if (match.isPlayoff) {
-            // Se for jogo de mata-mata, volta para a tela de chaves mantendo os filtros acesos
-            return res.redirect(`/playoffs/matches?tournamentId=${match.tournamentId}&class=${match.className}`);
-        } else {
-            // Se for jogo da fase de grupos comum, volta para a agenda padrão do torneio
-            const urlParams = new URLSearchParams(req.headers.referer ? new URL(req.headers.referer).search : "");
-            const activeGroup = urlParams.get('group') || match.groupNumber || "1";
-            return res.redirect(`/matches/pending?tournamentId=${match.tournamentId}&class=${match.className}&group=${activeGroup}`);
+            if (!match.player1Id || !match.player2Id) {
+                return fail(400, 'Os dois atletas precisam estar definidos antes de lançar o resultado.', match);
+            }
+            if (nextMatch) {
+                const outcome = ScoreRules.matchOutcome({ played: true, result, set1, set2, set3 });
+                const winnerId = outcome.winner === 'p1' ? match.player1Id : match.player2Id;
+                const current = nextMatch[nextSlot] ? String(nextMatch[nextSlot]) : null;
+                if (nextMatch.played && current !== String(winnerId)) {
+                    return fail(409, `Não é possível mudar o vencedor: o jogo ${nextMatch.playoffKey} já foi disputado. Zere antes o resultado dele.`, match);
+                }
+                nextUpdate = { id: nextMatch._id, set: { [nextSlot]: winnerId } };
+            }
         }
 
+        match.set1 = set1;
+        match.set2 = set2;
+        match.set3 = set3;
+        match.result = result;
+        match.played = true;
+        await match.save();
+
+        if (nextUpdate) await Match.updateOne({ _id: nextUpdate.id }, { $set: nextUpdate.set });
+
+        return wantsJson ? res.json({ success: true, match: match.toObject() }) : res.redirect(backUrl(match));
     } catch (err) {
-        console.error("Erro ao salvar placar:", err);
-        res.status(500).send("Erro interno ao atualizar os resultados.");
+        console.error('Erro ao salvar placar:', err);
+        return fail(500, 'Erro interno ao atualizar os resultados.');
     }
 });
 

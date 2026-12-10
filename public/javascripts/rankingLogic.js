@@ -1,98 +1,85 @@
-const calculateStanding = (players, matches) => {
+// Classificação de um grupo. Usado no servidor (ranking, playoffs) e no navegador (simulador).
+// Jogadores são identificados pelo _id (o e-mail pode mudar no perfil).
+// Critérios: pontos -> (empate entre 2) confronto direto -> vitórias -> saldo de sets
+//            -> pontos no mini-campeonato entre os empatados -> saldo de games.
+(function (root) {
+  const ScoreRules = typeof module !== 'undefined' && module.exports
+    ? require('./scoreRules')
+    : root.ScoreRules;
+
+  const idOf = (p) => (p && typeof p === 'object' ? String(p._id || p.id || '') : String(p || ''));
+
+  const calculateStanding = (players, matches) => {
     const stats = {};
-    players.forEach(p => {
-        stats[p.email] = { name: p.name, email: p.email, points: 0, matches: 0, wins: 0, sWon: 0, sLost: 0, gFav: 0, gAg: 0 };
+    players.forEach((p) => {
+      const id = idOf(p);
+      if (!id || stats[id]) return;
+      stats[id] = { id, name: p.name, nickname: p.nickname, email: p.email, points: 0, matches: 0, wins: 0, sWon: 0, sLost: 0, gFav: 0, gAg: 0 };
     });
 
-    // Filtra apenas jogos que tenham algum resultado
-    const playedMatches = matches.filter(m => {
-        // Suporta m.set1.p1 (banco) ou m.s1p1 (simulador/forms)
-        const s1p1 = m.set1 ? m.set1.p1 : (m.s1p1 || 0);
-        const s1p2 = m.set1 ? m.set1.p2 : (m.s1p2 || 0);
-        return (parseInt(s1p1) + parseInt(s1p2)) > 0;
+    // Só partidas com resultado válido entram na conta (0x0 / WO duplo e jogos pendentes ficam de fora)
+    const decided = [];
+    matches.forEach((m) => {
+      const p1 = idOf(m.player1Id), p2 = idOf(m.player2Id);
+      if (!stats[p1] || !stats[p2]) return;
+      const o = ScoreRules.matchOutcome(m);
+      if (!o.counted) return;
+      decided.push({ p1, p2, o });
+
+      const a = stats[p1], b = stats[p2];
+      a.matches++; b.matches++;
+      a.points += o.points.p1; b.points += o.points.p2;
+      a.sWon += o.sets.p1; a.sLost += o.sets.p2;
+      b.sWon += o.sets.p2; b.sLost += o.sets.p1;
+      a.gFav += o.games.p1; a.gAg += o.games.p2;
+      b.gFav += o.games.p2; b.gAg += o.games.p1;
+      (o.winner === 'p1' ? a : b).wins++;
     });
 
-    playedMatches.forEach(m => {
-        // user email
-        const { player1Id: { email: p1 }, player2Id: { email: p2 } } = m;
-        
-        // Normalização dos valores para garantir que sejam números
-        const s1p1 = parseInt(m.set1 ? m.set1.p1 : m.s1p1) || 0;
-        const s1p2 = parseInt(m.set1 ? m.set1.p2 : m.s1p2) || 0;
-        const s2p1 = parseInt(m.set2 ? m.set2.p1 : m.s2p1) || 0;
-        const s2p2 = parseInt(m.set2 ? m.set2.p2 : m.s2p2) || 0;
-        const s3p1 = parseInt(m.set3 ? m.set3.p1 : m.s3p1) || 0;
-        const s3p2 = parseInt(m.set3 ? m.set3.p2 : m.s3p2) || 0;
+    const all = Object.values(stats);
 
-        stats[p1].matches++; stats[p1].gFav += (s1p1 + s2p1); stats[p1].gAg += (s1p2 + s2p2);
-        stats[p2].matches++; stats[p2].gFav += (s1p2 + s2p2); stats[p2].gAg += (s1p1 + s2p1);
+    const miniLeaguePoints = (playerId, tiedIds) => decided.reduce((sum, d) => {
+      if (!tiedIds.includes(d.p1) || !tiedIds.includes(d.p2)) return sum;
+      if (d.p1 === playerId) return sum + d.o.points.p1;
+      if (d.p2 === playerId) return sum + d.o.points.p2;
+      return sum;
+    }, 0);
 
-        const p1Set1 = s1p1 > s1p2;
-        const p1Set2 = s2p1 > s2p2;
-        const setsP1 = (p1Set1 ? 1 : 0) + (p1Set2 ? 1 : 0);
-        const setsP2 = (!p1Set1 ? 1 : 0) + (!p1Set2 ? 1 : 0);
+    return all.sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
 
-        if (setsP1 === 2) {
-            stats[p1].points += 3; stats[p1].wins++; stats[p1].sWon += 2; stats[p2].sLost += 2;
-        } else if (setsP2 === 2) {
-            stats[p2].points += 3; stats[p2].wins++; stats[p2].sWon += 2; stats[p1].sLost += 2;
-        } else {
-            // Decisão no Tie-break (Set 3)
-            if (s3p1 > s3p2) {
-                stats[p1].points += 2; stats[p2].points += 1; stats[p1].wins++;
-                stats[p1].sWon += 2; stats[p1].sLost += 1; stats[p2].sWon += 1; stats[p2].sLost += 2;
-                stats[p1].gFav += 1; // Tie-break conta como 1 game para desempate
-            } else if (s3p2 > s3p1) {
-                stats[p2].points += 2; stats[p1].points += 1; stats[p2].wins++;
-                stats[p2].sWon += 2; stats[p2].sLost += 1; stats[p1].sWon += 1; stats[p1].sLost += 2;
-                stats[p2].gFav += 1;
-            }
+      const tiedIds = all.filter((p) => p.points === a.points).map((p) => p.id);
+
+      // Empate entre exatamente 2: confronto direto
+      if (tiedIds.length === 2) {
+        const h2h = decided.find((d) => tiedIds.includes(d.p1) && tiedIds.includes(d.p2));
+        if (h2h) {
+          const winnerId = h2h.o.winner === 'p1' ? h2h.p1 : h2h.p2;
+          return winnerId === a.id ? -1 : 1;
         }
+      }
+
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      const setDiff = (b.sWon - b.sLost) - (a.sWon - a.sLost);
+      if (setDiff !== 0) return setDiff;
+
+      const mini = miniLeaguePoints(b.id, tiedIds) - miniLeaguePoints(a.id, tiedIds);
+      if (mini !== 0) return mini;
+
+      return (b.gFav - b.gAg) - (a.gFav - a.gAg);
     });
+  };
 
-    return Object.values(stats).sort((a, b) => {
-        if (b.points !== a.points) return b.points - a.points;
+  // Ordena atletas de grupos diferentes (ex.: melhores 3º colocados), sem confronto direto
+  const compareAcrossGroups = (a, b) => {
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    const setDiff = (b.sWon - b.sLost) - (a.sWon - a.sLost);
+    if (setDiff !== 0) return setDiff;
+    return (b.gFav - b.gAg) - (a.gFav - a.gAg);
+  };
 
-        // usar email
-        const tiedEmails = Object.values(stats).filter(p => p.points === a.points).map(p => p.email);
-
-        // SITUAÇÃO 1: Empate entre 2 (Confronto Direto)
-        if (tiedEmails.length === 2) {
-            // usar email
-            const m = playedMatches.find(m => (tiedEmails.includes(m.player1Id.email) && tiedEmails.includes(m.player2Id.email)));
-            if (m) {
-                const p1Win = (parseInt(m.set1.p1) > parseInt(m.set1.p2) && parseInt(m.set2.p1) > parseInt(m.set2.p2)) || parseInt(m.set3.p1) > parseInt(m.set3.p2);
-                // user email
-                const winner = p1Win ? m.player1Id.email : m.player2Id.email;
-                return winner === a.email ? -1 : 1;
-            }
-        }
-
-        // SITUAÇÃO 2: Empate 3+ (Regras Sequenciais)
-        if (b.wins !== a.wins) return b.wins - a.wins;
-        if ((b.sWon - b.sLost) !== (a.sWon - a.sLost)) return (b.sWon - b.sLost) - (a.sWon - a.sLost);
-
-        // Mini-campeonato paralelo (Pontos entre os empatados)
-        const miniLeague = (player) => {
-            let p = 0;
-            playedMatches.forEach(m => {
-                // usar email
-                if (tiedEmails.includes(m.player1Id.email) && tiedEmails.includes(m.player2Id.email)) {
-                    if (m.player1Id.email === player.email || m.player2Id.email === player.email) {
-                        const isP1 = m.player1Id.email === player.email;
-                        const p1W = (parseInt(m.set1.p1) > parseInt(m.set1.p2) && parseInt(m.set2.p1) > parseInt(m.set2.p2)) || parseInt(m.set3.p1) > parseInt(m.set3.p2);
-                        const won = isP1 ? p1W : !p1W;
-                        const tb = (parseInt(m.set3.p1) || 0) + (parseInt(m.set3.p2) || 0) > 0;
-                        if (won) p += tb ? 2 : 3; else if (tb) p += 1;
-                    }
-                }
-            });
-            return p;
-        };
-        if (miniLeague(b) !== miniLeague(a)) return miniLeague(b) - miniLeague(a);
-
-        return (b.gFav - b.gAg) - (a.gFav - a.gAg);
-    });
-};
-
-if (typeof module !== 'undefined') module.exports = { calculateStanding };
+  const api = { calculateStanding, compareAcrossGroups };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else Object.assign(root, api);
+})(typeof window !== 'undefined' ? window : globalThis);

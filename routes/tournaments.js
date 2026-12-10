@@ -19,8 +19,10 @@ function generateSchedule(players, startDate) {
     const half = numPlayers / 2;
 
     for (let round = 1; round <= numRounds; round++) {
+        // startDate vem como 'AAAA-MM-DD' (meia-noite UTC). Somar dias em UTC e exibir em UTC
+        // (formatDate) garante a data certa no Brasil, sem "voltar" um dia.
         const roundDate = new Date(startDate);
-        roundDate.setDate(roundDate.getDate() + (round * 7));
+        roundDate.setUTCDate(roundDate.getUTCDate() + (round * 7));
 
         for (let i = 0; i < half; i++) {
             const p1 = playerList[i];

@@ -6,6 +6,7 @@ block content
   //- =========================================================================
   mixin renderPlayoffCard(match)
     //- CORREÇÃO: Note que todo o bloco abaixo ganhou 2 espaços extras de recuo
+    - var po = match.played ? ScoreRules.matchOutcome(match) : null
     .card.mb-3.border-0.shadow-sm.bg-white(style="border-left: 4px solid var(--clay-orange) !important;")
       .card-body.p-0
         //- Faixa superior discreta com o código do jogo (Ex: Q1, S2)
@@ -20,7 +21,7 @@ block content
           .d-flex.align-items-center.justify-content-between.py-1
             .d-flex.align-items-center.gap-2.flex-grow-1.min-width-0
               if match.player1Id && match.player1Id.name && match.player1Id.name !== ""
-                span.small.text-truncate(class=(match.played && ((match.set1.p1 > match.set1.p2 && match.set2.p1 > match.set2.p2) || (match.set3 && match.set3.p1 > match.set3.p2)) ? 'fw-bold text-success' : 'fw-semibold'))= match.player1Id.name
+                span.small.text-truncate(class=(po && po.winner === 'p1' ? 'fw-bold text-success' : 'fw-semibold'))= match.player1Id.name
               else if match.playoffStage === 'semifinal'
                 i.bi.bi-hourglass-split.text-muted.small
                 span.small.text-muted.fst-italic= match.playoffKey === 'S1' ? 'Vencedor de Q1' : 'Vencedor de Q3'
@@ -37,7 +38,10 @@ block content
                   span.small.text-muted.fst-italic= `${match.player1Source.position}º G${match.player1Source.groupNumber}`
 
             //- BLOCO DE PONTOS JOGADOR 1
-            if match.played
+            if po && po.walkover
+              if po.winner === 'p1'
+                span.badge.bg-info.text-dark.ms-2 WO
+            else if match.played
               .d-flex.gap-1.align-items-center.ms-2
                 .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set1.p1
                 .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set2.p1
@@ -51,7 +55,7 @@ block content
           .d-flex.align-items-center.justify-content-between.py-1
             .d-flex.align-items-center.gap-2.flex-grow-1.min-width-0
               if match.player2Id && match.player2Id.name && match.player2Id.name !== ""
-                span.small.text-truncate(class=(match.played && ((match.set1.p2 > match.set1.p1 && match.set2.p2 > match.set2.p1) || (match.set3 && match.set3.p2 > match.set3.p1)) ? 'fw-bold text-success' : 'fw-semibold'))= match.player2Id.name
+                span.small.text-truncate(class=(po && po.winner === 'p2' ? 'fw-bold text-success' : 'fw-semibold'))= match.player2Id.name
               else if match.playoffStage === 'semifinal'
                 i.bi.bi-hourglass-split.text-muted.small
                 span.small.text-muted.fst-italic= match.playoffKey === 'S1' ? 'Vencedor de Q2' : 'Vencedor de Q4'
@@ -68,7 +72,10 @@ block content
                   span.small.text-muted.fst-italic= `${match.player2Source.position}º G${match.player2Source.groupNumber}`
 
             //- BLOCO DE PONTOS JOGADOR 2
-            if match.played
+            if po && po.walkover
+              if po.winner === 'p2'
+                span.badge.bg-info.text-dark.ms-2 WO
+            else if match.played
               .d-flex.gap-1.align-items-center.ms-2
                 .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set1.p2
                 .text-center.fw-bold.rounded(style="width: 24px; height: 24px; background: #f1f1f1; font-size: 0.75rem; line-height: 24px;")= match.set2.p2

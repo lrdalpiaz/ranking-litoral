@@ -18,6 +18,10 @@ const matchSchema = new mongoose.Schema({
   round: Number,       // Semana 1, 2, 3...
   deadline: Date,      // Data final daquela semana
   played: { type: Boolean, default: false },
+  // Tipo do resultado quando played=true (ver public/javascripts/scoreRules.js):
+  // 'normal' = placar jogado | 'wo' = WO simples (6-0 6-0 para quem compareceu) | 'not_played' = 0x0 / WO duplo
+  // null em partidas antigas: o tipo é deduzido do placar.
+  result: { type: String, enum: ['normal', 'wo', 'not_played', null], default: null },
   date: { type: Date, default: Date.now },
   
   isPlayoff: { type: Boolean, default: false },

@@ -4,7 +4,7 @@ const Match = require('../models/Match');
 const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
-const { calculateStanding } = require('../public/javascripts/rankingLogic');
+const { calculateStanding, compareAcrossGroups } = require('../public/javascripts/rankingLogic');
 
 router.post('/lock-groups/:tournamentId', async (req, res) => {
     try {
@@ -84,19 +84,14 @@ async function getPlayerFromStanding(allMatches, className, groupNumber, positio
 
         // 3. Ordena todos os terceiros colocados do torneio usando as mesmas regras oficiais
         // (Pontos -> Vitórias -> Saldo de Sets -> Saldo de Games)
-        allThirdPlacePlayers.sort((a, b) => {
-            if (b.points !== a.points) return b.points - a.points;
-            if (b.wins !== a.wins) return b.wins - a.wins;
-            if ((b.sWon - b.sLost) !== (a.sWon - a.sLost)) return (b.sWon - b.sLost) - (a.sWon - a.sLost);
-            return (b.gFav - b.gAg) - (a.gFav - a.gAg);
-        });
+        allThirdPlacePlayers.sort(compareAcrossGroups);
 
         // 4. Extrai o melhor (index 0 para código 101) ou o segundo melhor (index 1 para código 102)
         const targetIndex = position === 101 ? 0 : 1;
         const athlete = allThirdPlacePlayers[targetIndex];
 
         if (athlete) {
-            const user = await User.findOne({ email: athlete.email }).lean();
+            const user = await User.findById(athlete.id).lean();
             return {player: user};
         }
         return null;
@@ -109,7 +104,7 @@ async function getPlayerFromStanding(allMatches, className, groupNumber, positio
     
     const athlete = standing[position - 1];
     if (athlete) {
-        const user = await User.findOne({ email: athlete.email }).lean();
+        const user = await User.findById(athlete.id).lean();
         return {player: user};
     }
     return null;

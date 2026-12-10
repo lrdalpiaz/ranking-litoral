@@ -36,6 +36,12 @@ mongoose.connect(mongoURI)
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'pug');
 
+// Regras de placar disponíveis nos templates (ex.: ScoreRules.matchOutcome(match))
+app.locals.ScoreRules = require('./public/javascripts/scoreRules');
+
+// Datas de prazo: são gravadas como dia (meia-noite/meio-dia UTC); formatar em UTC evita mostrar o dia anterior no Brasil
+app.locals.formatDate = (d) => (d ? new Date(d).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '');
+
 // JSON seguro para embutir em <script> nas views (!{safeJson(x)}): impede fechar a tag com </script>
 app.locals.safeJson = (value) => JSON.stringify(value ?? null)
   .replace(/</g, '\\u003c')

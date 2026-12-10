@@ -1,105 +1,97 @@
 extends layout
 
 block content
+  //- Valores a exibir: o que o admin acabou de enviar (se deu erro) ou o que está salvo
+  - var src = submitted || {}
+  - var val = function (key, stored) { return src[key] !== undefined ? src[key] : (stored !== undefined && stored !== null && match.played ? stored : ''); }
+  - var o = match.played ? ScoreRules.matchOutcome(match) : null
+  - var storedOutcome = !o ? 'normal' : (o.result === 'not_played' ? 'not_played' : (o.walkover ? 'wo_' + o.winner : 'normal'))
+  - var currentOutcome = src.outcome || storedOutcome
+  - var p1Name = match.player1Id ? match.player1Id.name : 'Jogador 1'
+  - var p2Name = match.player2Id ? match.player2Id.name : 'Jogador 2'
+
   .container.mt-4
     .row.justify-content-center
       .col-md-8
         .card.shadow.border-0.mb-4
           .card-header.bg-tennis.text-white.text-center.py-3
-            h4.mb-0.fw-bold 🎾 #{match.played ? 'Edit Match Score' : 'Enter Match Score'}
-            small.text-uppercase= `Class ${match.className} — Group ${match.groupNumber} — Week ${match.round}`
+            h4.mb-0.fw-bold 🎾 #{match.played ? 'Alterar resultado' : 'Lançar resultado'}
+            if match.isPlayoff
+              small.text-uppercase= `Classe ${match.className} — Playoff ${match.playoffKey || ''}`
+            else
+              small.text-uppercase= `Classe ${match.className} — Grupo ${match.groupNumber} — Semana ${match.round}`
 
           .card-body.bg-light.py-4
-            //- Rota POST para salvar/atualizar
-            form(action=`/matches/update/${match._id}` method="POST")
-              input(type="hidden" name="class" value=match.className)
-              input(type="hidden" name="group" value=match.groupNumber)
+            if error
+              .alert.alert-danger
+                i.bi.bi-exclamation-triangle.me-2
+                = error
+
+            form#score-form(action=`/matches/update/${match._id}` method="POST")
               //- Cabeçalho do Placar
-              .row.align-items-center.text-center.mb-5
+              .row.align-items-center.text-center.mb-4
                 .col-5
-                  h3.fw-bold.text-primary.mb-1= match.player1Id.name
+                  h3.fw-bold.text-primary.mb-1= p1Name
                   span.badge.bg-dark Jogador 1
                 .col-2
                   span.display-6.text-muted vs
                 .col-5
-                  h3.fw-bold.text-primary.mb-1= match.player2Id.name
+                  h3.fw-bold.text-primary.mb-1= p2Name
                   span.badge.bg-dark Jogador 2
 
+              //- Tipo de resultado
+              .mb-4
+                label.form-label.fw-bold.small.text-uppercase(for="outcome") Resultado
+                select#outcome.form-select(name="outcome")
+                  option(value="normal" selected=currentOutcome === 'normal') Placar do jogo
+                  option(value="wo_p1" selected=currentOutcome === 'wo_p1')= `WO — vitória de ${p1Name} (6-0 6-0)`
+                  option(value="wo_p2" selected=currentOutcome === 'wo_p2')= `WO — vitória de ${p2Name} (6-0 6-0)`
+                  if !match.isPlayoff
+                    option(value="not_played" selected=currentOutcome === 'not_played') Não realizado / WO duplo (0x0, ninguém pontua)
+
               //- Grid de Sets
-              .row.g-4
-                //- SET 1
-                .col-md-4
-                  .card.border-0.shadow-sm
-                    .card-body.text-center
-                      label.form-label.fw-bold.text-success Set 1
-                      .input-group
-                        input.form-control.form-control-lg.text-center(
-                          name="s1p1" 
-                          type="number" 
-                          min="0" 
-                          value=(match.set1 && match.set1.p1 !== undefined ? match.set1.p1 : "") 
-                          required
-                        )
-                        span.input-group-text :
-                        input.form-control.form-control-lg.text-center(
-                          name="s1p2" 
-                          type="number" 
-                          min="0" 
-                          value=(match.set1 && match.set1.p2 !== undefined ? match.set1.p2 : "") 
-                          required
-                        )
-                
-                //- SET 2
-                .col-md-4
-                  .card.border-0.shadow-sm
-                    .card-body.text-center
-                      label.form-label.fw-bold.text-success Set 2
-                      .input-group
-                        input.form-control.form-control-lg.text-center(
-                          name="s2p1" 
-                          type="number" 
-                          min="0" 
-                          value=(match.set2 && match.set2.p1 !== undefined ? match.set2.p1 : "") 
-                          required
-                        )
-                        span.input-group-text :
-                        input.form-control.form-control-lg.text-center(
-                          name="s2p2" 
-                          type="number" 
-                          min="0" 
-                          value=(match.set2 && match.set2.p2 !== undefined ? match.set2.p2 : "") 
-                          required
-                        )
-                
+              .row.g-4#score-inputs
+                each set in [1, 2]
+                  .col-md-4
+                    .card.border-0.shadow-sm
+                      .card-body.text-center
+                        label.form-label.fw-bold.text-success= `Set ${set}`
+                        .input-group
+                          input.form-control.form-control-lg.text-center.score-input(
+                            name=`s${set}p1` type="number" min="0" max="7"
+                            value=val(`s${set}p1`, match[`set${set}`] && match[`set${set}`].p1))
+                          span.input-group-text :
+                          input.form-control.form-control-lg.text-center.score-input(
+                            name=`s${set}p2` type="number" min="0" max="7"
+                            value=val(`s${set}p2`, match[`set${set}`] && match[`set${set}`].p2))
+
                 //- SUPER TIEBREAK (Set 3)
                 .col-md-4
                   .card.border-0.shadow-sm.bg-warning.bg-opacity-10
                     .card-body.text-center
                       label.form-label.fw-bold.text-danger TIE-BREAKÃO
                       .input-group
-                        input.form-control.form-control-lg.text-center(
-                          name="s3p1" 
-                          type="number" 
-                          min="0" 
-                          value=(match.set3 && match.set3.p1 !== undefined ? match.set3.p1 : "")
-                        )
+                        input.form-control.form-control-lg.text-center.score-input(
+                          name="s3p1" type="number" min="0"
+                          value=(val('s3p1', match.set3 && match.set3.p1) || ''))
                         span.input-group-text :
-                        input.form-control.form-control-lg.text-center(
-                          name="s3p2" 
-                          type="number" 
-                          min="0" 
-                          value=(match.set3 && match.set3.p2 !== undefined ? match.set3.p2 : "")
-                        )
+                        input.form-control.form-control-lg.text-center.score-input(
+                          name="s3p2" type="number" min="0"
+                          value=(val('s3p2', match.set3 && match.set3.p2) || ''))
                       small.text-muted.mt-2 (Apenas se 1-1 nos sets)
 
               //- Ações do Formulário
               .d-grid.gap-2.mt-5
-                button.btn.btn-success.btn-lg.fw-bold(type="submit") 
+                button.btn.btn-success.btn-lg.fw-bold(type="submit")
                   i.bi.bi-save.me-2
-
                   | Salvar Resultado
+                if match.played
+                  button.btn.btn-outline-danger(type="submit" name="action" value="reset" formnovalidate
+                    onclick="return confirm('Zerar o resultado e voltar a partida para pendente?')")
+                    i.bi.bi-arrow-counterclockwise.me-2
+                    | Zerar resultado (voltar para pendente)
                 if match.isPlayoff
-                  a.btn.btn-outline-secondary(href=`/playoffs/matches?tournamentId=${match.tournamentId}&class=${match.className}`) 
+                  a.btn.btn-outline-secondary(href=`/playoffs/matches?tournamentId=${match.tournamentId}&class=${match.className}`)
                     i.bi.bi-arrow-left-circle.me-2
                     | Cancelar
                 else
@@ -111,6 +103,20 @@ block content
     .row.justify-content-center.mt-2
       .col-md-8.text-center
         .p-2.bg-white.rounded.border.small.text-muted
-          strong Rule: 
+          strong Regras:
+          |  sets válidos 6-0 a 6-4, 7-5 ou 7-6 (tie-break do set não é registrado). Tie-breakão só em 1-1, até 10 com 2 de vantagem.
+          br
+          | 2-0 = 3 pts · 2-1 = 2 pts / 1 pt · WO = 3 pts (6-0 6-0) / 0 · Não realizado = ninguém pontua.
 
-          | 2-0 (3pts) | 2-1 (2pts/1pt). Tiebreak adds 1 set to stats and 1 game to balance.
+  script.
+    (function () {
+      const outcome = document.getElementById('outcome');
+      const inputs = document.querySelectorAll('#score-inputs .score-input');
+      function sync() {
+        const isScore = outcome.value === 'normal';
+        inputs.forEach((i) => { i.disabled = !isScore; });
+        document.getElementById('score-inputs').style.opacity = isScore ? '1' : '0.35';
+      }
+      outcome.addEventListener('change', sync);
+      sync();
+    })();

@@ -66,6 +66,27 @@ router.post('/admin/substitute-player', async (req, res) => {
         if (!tournamentId || !className || !oldPlayerId || !newPlayerId) {
             return res.status(400).json({ success: false, error: 'Todos os parâmetros são obrigatórios.' });
         }
+        const ids = [tournamentId, oldPlayerId, newPlayerId];
+        if (ids.some((v) => typeof v !== 'string' || !/^[a-f0-9]{24}$/i.test(v)) || typeof className !== 'string') {
+            return res.status(400).json({ success: false, error: 'Parâmetros inválidos.' });
+        }
+        if (oldPlayerId === newPlayerId) {
+            return res.status(400).json({ success: false, error: 'Selecione um substituto diferente do jogador atual.' });
+        }
+
+        // O substituto não pode já estar escalado nesta classe do torneio
+        // (senão ficaria com jogos contra si mesmo ou em dois grupos).
+        const alreadyPlaying = await Match.exists({
+            tournamentId, className,
+            $or: [{ player1Id: newPlayerId }, { player2Id: newPlayerId }],
+        });
+        if (alreadyPlaying) {
+            return res.status(400).json({ success: false, error: 'O substituto já joga nesta classe do torneio. Escolha outro atleta.' });
+        }
+        const substitute = await User.exists({ _id: newPlayerId, status: 'active' });
+        if (!substitute) {
+            return res.status(400).json({ success: false, error: 'Substituto não encontrado ou inativo.' });
+        }
 
         // EFICÁCIA EM CASCATA: Atualiza todos os confrontos PENDENTES onde o jogador antigo estava escalado
         // 1. Atualiza se ele for o Player 1

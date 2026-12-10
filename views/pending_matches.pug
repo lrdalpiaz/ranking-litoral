@@ -58,7 +58,7 @@ block content
               h4.text-uppercase.fw-900(style="color: var(--clay-orange); border-left: 4px solid var(--clay-orange); padding-left: 15px;")
   
                 | Semana #{currentRound} 
-                small.text-muted.fs-6.ms-2 — Data limite: #{match.deadline.toLocaleDateString('pt-BR')}
+                small.text-muted.fs-6.ms-2 — Data limite: #{formatDate(match.deadline)}
 
                 //- Botão integrado de exportação (Apenas para o Administrador logado)
                 if user && user.role === 'admin'
@@ -66,7 +66,7 @@ block content
                   span.ms-3.btn-export-whatsapp(
                     data-admin-phone=cleanAdminPhone
                     data-round=currentRound
-                    data-deadline=match.deadline.toLocaleDateString('pt-BR')
+                    data-deadline=formatDate(match.deadline)
                     data-tournament=selectedTournament
                     title="Exportar Boletim da Semana para o WhatsApp"
                     style="cursor: pointer; font-size: 1rem; color: #25D366; display: inline-block; vertical-align: middle;"
@@ -78,8 +78,9 @@ block content
               .row.align-items-center
                 //- Status (Aumente para col-md-1 se necessário)
                 .col-md-2.text-center.border-end
-                  span.badge.rounded-pill(id=`status-${match._id}` class=match.played ? 'bg-secondary' : 'bg-warning text-dark')
-                    = match.played ? 'FINALIZADO' : 'PENDENTE'
+                  - var outcome = match.played ? ScoreRules.matchOutcome(match) : null
+                  span.badge.rounded-pill(id=`status-${match._id}` class=!match.played ? 'bg-warning text-dark' : (outcome.result === 'not_played' ? 'bg-dark' : 'bg-secondary'))
+                    = !match.played ? 'PENDENTE' : (outcome.result === 'not_played' ? 'NÃO REALIZADO' : 'FINALIZADO')
               
                 //- Confronto (Ajustado para col-md-8 para dar mais espaço ao centro)
                 .col-md-8
@@ -102,14 +103,18 @@ block content
 
                     //- CONTAINER DO PLACAR
                     .col-12.col-md-6.my-2.my-md-0(id=`score-container-${match._id}`)
-                      if match.played
+                      if !match.played
+                        span.text-muted vs
+                      else if outcome.result === 'not_played'
+                        span.badge.bg-secondary 0x0 · não realizado
+                      else if outcome.walkover
+                        span.badge.bg-info.text-dark= `WO · vitória de ${outcome.winner === 'p1' ? match.player1Id.name : match.player2Id.name}`
+                      else
                         .d-flex.justify-content-center.gap-1
                           span.badge.bg-dark= `${match.set1.p1}-${match.set1.p2}`
                           span.badge.bg-dark= `${match.set2.p1}-${match.set2.p2}`
                           if match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0)
                             span.badge.bg-danger= `TB:${match.set3.p1}-${match.set3.p2}`
-                      else
-                        span.text-muted vs
 
                     //- JOGADOR 2
                     .col-12.col-md-3.mt-2.mt-md-0.d-flex.align-items-center.justify-content-center.gap-1
@@ -137,7 +142,7 @@ block content
                   if canEdit
                     button.btn.btn-sm.w-100(
                       class=match.played ? 'btn-outline-secondary' : 'btn-success'
-                      onclick=`enableInlineEdit('${match._id}', ${JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3 })})`
+                      onclick=`enableInlineEdit('${match._id}', ${JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3, result: match.result, played: match.played })})`
                     )
                       i.bi.bi-pencil-square.me-1
                       span= match.played ? 'Alterar' : 'Salvar'
@@ -149,48 +154,85 @@ block content
           p.text-muted No matches for this selection.
 
   //- SCRIPT PARA EDIÇÃO IN-LINE
+  script(src="/javascripts/scoreRules.js")
   script.
     const originalRows = {};
+
+    // Badges de status e placar (mesma regra do servidor: ScoreRules)
+    function statusBadgeHtml(match) {
+      const o = match.played ? ScoreRules.matchOutcome(match) : null;
+      const cls = !match.played ? 'bg-warning text-dark' : (o.result === 'not_played' ? 'bg-dark' : 'bg-secondary');
+      const label = !match.played ? 'PENDENTE' : (o.result === 'not_played' ? 'NÃO REALIZADO' : 'FINALIZADO');
+      return `<span class="badge rounded-pill ${cls}" id="status-${match._id}">${label}</span>`;
+    }
+
+    function scoreBadgesHtml(match, name1, name2) {
+      if (!match.played) return '<span class="text-muted">vs</span>';
+      const o = ScoreRules.matchOutcome(match);
+      if (o.result === 'not_played') return '<span class="badge bg-secondary">0x0 · não realizado</span>';
+      if (o.walkover) return `<span class="badge bg-info text-dark">WO · vitória de ${escapeHtml(o.winner === 'p1' ? name1 : name2)}</span>`;
+      const s = (set) => `${Number(set && set.p1) || 0}-${Number(set && set.p2) || 0}`;
+      const tb = match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0) ? `<span class="badge bg-danger">TB:${s(match.set3)}</span>` : '';
+      return `<div class="d-flex justify-content-center gap-1"><span class="badge bg-dark">${s(match.set1)}</span><span class="badge bg-dark">${s(match.set2)}</span>${tb}</div>`;
+    }
+
+    function playerNames(id) {
+      const spans = document.getElementById(`match-row-${id}`).querySelectorAll('span.fw-bold.text-uppercase');
+      return [spans[0] ? spans[0].textContent.trim() : 'Jogador 1', spans[1] ? spans[1].textContent.trim() : 'Jogador 2'];
+    }
+
+    function currentOutcome(match) {
+      if (!match.played) return 'normal';
+      const o = ScoreRules.matchOutcome(match);
+      if (o.result === 'not_played') return 'not_played';
+      return o.walkover ? `wo_${o.winner}` : 'normal';
+    }
 
     function enableInlineEdit(id, match) {
       const scoreContainer = document.getElementById(`score-container-${id}`);
       const actionContainer = document.getElementById(`action-container-${id}`);
       const statusBadge = document.getElementById(`status-${id}`);
       const row = document.getElementById(`match-row-${id}`);
-         // Salva o estado atual ANTES de transformar em inputs
+      const [name1, name2] = playerNames(id);
+      const outcome = currentOutcome(match);
+      const v = (set, p) => (match.played && outcome === 'normal' && match[set] && match[set][p] ? match[set][p] : '');
+
+      // Salva o estado atual ANTES de transformar em inputs
       originalRows[id] = {
         scoreHTML: scoreContainer.innerHTML,
         actionHTML: actionContainer.innerHTML,
         statusHTML: statusBadge ? statusBadge.outerHTML : '',
         rowClass: row.className
       };
-         // Ajusta a linha para empilhar no celular e alinhar no desktop
       row.classList.add('flex-column', 'flex-md-row', 'gap-3', 'gap-md-0');
-         scoreContainer.innerHTML = `
-        <div class="row g-2 justify-content-center w-100">
+
+      const input = (set, p) => `<input type="number" min="0" id="s${set}${p}-${id}" class="form-control form-control-sm text-center score-${id}" style="width:45px" value="${v('set' + set, p)}">`;
+      const opt = (value, label) => `<option value="${value}" ${outcome === value ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+
+      scoreContainer.innerHTML = `
+        <select id="outcome-${id}" class="form-select form-select-sm mb-2" onchange="syncOutcome('${id}')">
+          ${opt('normal', 'Placar do jogo')}
+          ${opt('wo_p1', 'WO — vitória de ' + name1)}
+          ${opt('wo_p2', 'WO — vitória de ' + name2)}
+          ${opt('not_played', 'Não realizado / WO duplo (0x0)')}
+        </select>
+        <div class="row g-2 justify-content-center w-100" id="sets-${id}">
           <div class="col-4 col-md-auto text-center">
             <small class="d-block text-muted" style="font-size:0.6rem">SET 1</small>
-            <div class="d-flex gap-1 justify-content-center">
-              <input type="number" id="s1p1-${id}" class="form-control form-control-sm text-center" style="width:45px" value="${match.set1?.p1 ?? ''}">
-              <input type="number" id="s1p2-${id}" class="form-control form-control-sm text-center" style="width:45px" value="${match.set1?.p2 ?? ''}">
-            </div>
+            <div class="d-flex gap-1 justify-content-center">${input(1, 'p1')}${input(1, 'p2')}</div>
           </div>
           <div class="col-4 col-md-auto text-center">
             <small class="d-block text-muted" style="font-size:0.6rem">SET 2</small>
-            <div class="d-flex gap-1 justify-content-center">
-              <input type="number" id="s2p1-${id}" class="form-control form-control-sm text-center" style="width:45px" value="${match.set2?.p1 ?? ''}">
-              <input type="number" id="s2p2-${id}" class="form-control form-control-sm text-center" style="width:45px" value="${match.set2?.p2 ?? ''}">
-            </div>
+            <div class="d-flex gap-1 justify-content-center">${input(2, 'p1')}${input(2, 'p2')}</div>
           </div>
           <div class="col-4 col-md-auto text-center bg-warning bg-opacity-10 rounded px-1">
             <small class="d-block text-danger fw-bold" style="font-size:0.55rem">TIE-BREAKÃO</small>
-            <div class="d-flex gap-1 justify-content-center">
-              <input type="number" id="s3p1-${id}" class="form-control form-control-sm text-center border-danger" style="width:45px" value="${match.set3?.p1 ?? ''}">
-              <input type="number" id="s3p2-${id}" class="form-control form-control-sm text-center border-danger" style="width:45px" value="${match.set3?.p2 ?? ''}">
-            </div>
+            <div class="d-flex gap-1 justify-content-center">${input(3, 'p1')}${input(3, 'p2')}</div>
           </div>
-        </div>`;
-         actionContainer.innerHTML = `
+        </div>
+        <small class="d-block text-danger mt-1" id="error-${id}"></small>`;
+
+      actionContainer.innerHTML = `
         <div class="d-flex flex-row flex-md-column gap-2 w-100">
           <button class="btn btn-sm btn-success flex-grow-1" onclick="saveInline('${id}')">
             <i class="bi bi-check-circle-fill"></i> SALVAR
@@ -199,59 +241,69 @@ block content
             <i class="bi bi-x-circle-fill"></i> VOLTAR
           </button>
         </div>`;
+      syncOutcome(id);
     }
-       function cancelInline(id) {
+
+    function syncOutcome(id) {
+      const isScore = document.getElementById(`outcome-${id}`).value === 'normal';
+      document.querySelectorAll(`.score-${id}`).forEach((i) => { i.disabled = !isScore; });
+      document.getElementById(`sets-${id}`).style.opacity = isScore ? '1' : '0.35';
+    }
+
+    function cancelInline(id) {
       const data = originalRows[id];
       const row = document.getElementById(`match-row-${id}`);
-      
+
       // Restaura HTML e Classes originais
       document.getElementById(`score-container-${id}`).innerHTML = data.scoreHTML;
       document.getElementById(`action-container-${id}`).innerHTML = data.actionHTML;
       row.className = data.rowClass;
-      
+
       const statusElement = document.getElementById(`status-${id}`);
       if (statusElement) statusElement.outerHTML = data.statusHTML;
     }
-       async function saveInline(id) {
+
+    async function saveInline(id) {
+      const val = (k) => document.getElementById(`${k}-${id}`).value;
       const scoreData = {
-        s1p1: document.getElementById(`s1p1-${id}`).value,
-        s1p2: document.getElementById(`s1p2-${id}`).value,
-        s2p1: document.getElementById(`s2p1-${id}`).value,
-        s2p2: document.getElementById(`s2p2-${id}`).value,
-        s3p1: document.getElementById(`s3p1-${id}`).value || 0,
-        s3p2: document.getElementById(`s3p2-${id}`).value || 0,
+        outcome: val('outcome'),
+        s1p1: val('s1p1'), s1p2: val('s1p2'),
+        s2p1: val('s2p1'), s2p2: val('s2p2'),
+        s3p1: val('s3p1'), s3p2: val('s3p2'),
       };
-         try {
+      const errorEl = document.getElementById(`error-${id}`);
+
+      // Validação imediata no navegador (o servidor valida de novo)
+      const check = ScoreRules.validateResult(scoreData);
+      if (!check.ok) { errorEl.textContent = check.error; return; }
+
+      try {
         const response = await fetch(`/matches/update/${id}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(scoreData)
         });
-           if (response.ok) {
-          // Reconstrói a linha visualmente sem refresh
-          const row = document.getElementById(`match-row-${id}`);
-          row.className = originalRows[id].rowClass; // Volta a classe original (lado a lado)
-          
-          let tbHtml = (scoreData.s3p1 > 0 || scoreData.s3p2 > 0) ? `<span class="badge bg-danger">TB:${scoreData.s3p1}-${scoreData.s3p2}</span>` : '';
-          
-          document.getElementById(`score-container-${id}`).innerHTML = `
-            <div class="d-flex justify-content-center gap-1">
-              <span class="badge bg-dark">${scoreData.s1p1}-${scoreData.s1p2}</span>
-              <span class="badge bg-dark">${scoreData.s2p1}-${scoreData.s2p2}</span>
-              ${tbHtml}
-            </div>`;
-             const statusBadge = document.getElementById(`status-${id}`);
-          if (statusBadge) {
-            statusBadge.className = 'badge rounded-pill bg-secondary';
-            statusBadge.innerText = 'COMPLETED';
-          }
-             document.getElementById(`action-container-${id}`).innerHTML = `
-            <button class="btn btn-sm btn-outline-secondary w-100" onclick='enableInlineEdit("${id}", ${JSON.stringify({...scoreData, played:true})})'>
-              <i class="bi bi-pencil-square me-1"></i> Edit
-            </button>`;
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+          errorEl.textContent = result.error || 'Erro ao salvar.';
+          return;
         }
+
+        const saved = result.match;
+        const [name1, name2] = playerNames(id);
+        const row = document.getElementById(`match-row-${id}`);
+        row.className = originalRows[id].rowClass;
+        document.getElementById(`score-container-${id}`).innerHTML = scoreBadgesHtml(saved, name1, name2);
+        const statusBadge = document.getElementById(`status-${id}`);
+        if (statusBadge) statusBadge.outerHTML = statusBadgeHtml(saved);
+
+        const editData = escapeHtml(JSON.stringify({ set1: saved.set1, set2: saved.set2, set3: saved.set3, result: saved.result, played: saved.played }));
+        document.getElementById(`action-container-${id}`).innerHTML = `
+          <button class="btn btn-sm btn-outline-secondary w-100" onclick='enableInlineEdit("${id}", ${editData})'>
+            <i class="bi bi-pencil-square me-1"></i> Alterar
+          </button>`;
       } catch (err) {
-        alert("Erro ao salvar.");
+        errorEl.textContent = 'Erro de comunicação ao salvar.';
       }
     }
 
@@ -329,7 +381,7 @@ block content
                 const activeTournamentId = document.getElementById('main-container').getAttribute('data-tournament');
 
                 // 2. Formata a data limite de forma amigável para passar como atributo
-                const formattedDeadline = new Date(match.deadline).toLocaleDateString('pt-BR');
+                const formattedDeadline = new Date(match.deadline).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 
                 // 3. SEU SCRIPT ATUALIZADO: Injeta o botão com verificação se o usuário é administrador
                 const showExportButton = adminPhone !== '';
@@ -360,15 +412,7 @@ block content
             //- const canEdit = user && (user.role === 'admin' || userEmail === match.player1Id.email || userEmail === match.player2Id.email);
             const canEdit = user && (user.role === 'admin');
             const delay = (index % 5) * 50;
-            const scoreHtml = match.played
-            ? `<div class="d-flex justify-content-center gap-1">
-                 <span class="badge bg-dark">${match.set1.p1}-${match.set1.p2}</span>
-                 <span class="badge bg-dark">${match.set2.p1}-${match.set2.p2}</span>
-                 ${match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0)
-                   ? `<span class="badge bg-danger">TB:${match.set3.p1}-${match.set3.p2}</span>`
-                   : ''}
-               </div>`
-            : `<span class="text-muted">vs</span>`;
+            const scoreHtml = scoreBadgesHtml(match, match.player1Id && match.player1Id.name, match.player2Id && match.player2Id.name);
             const p1Phone = match.player1Id && match.player1Id.phone ? match.player1Id.phone.replace(/\D/g, '') : null;
             const p1Name = match.player1Id ? (match.player1Id.nickname || match.player1Id.name) : "";
             const linkP1 = p1Phone
@@ -389,9 +433,7 @@ block content
                     <div class="row align-items-center">
 
                       <div class="col-md-2 text-center border-end">
-                        <span class="badge rounded-pill ${match.played ? 'bg-secondary' : 'bg-warning text-dark'}" id="status-${match._id}">
-                          ${match.played ? 'FINALIZADO' : 'PENDENTE'}
-                        </span>
+                        ${statusBadgeHtml(match)}
                       </div>
 
                       <div class="col-md-8">
@@ -418,7 +460,7 @@ block content
                       <div class="col-md-2 text-end" id="action-container-${match._id}">
                          ${canEdit ? `
                              <button class="btn btn-sm w-100 ${match.played ? 'btn-outline-secondary' : 'btn-success'}"
-                                     onclick='enableInlineEdit("${match._id}", ${escapeHtml(JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3 }))})'>
+                                     onclick='enableInlineEdit("${match._id}", ${escapeHtml(JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3, result: match.result, played: match.played }))})'>
                                  <i class="bi bi-pencil-square me-1"></i>
                                  ${match.played ? 'Alterar' : 'Salvar'}
                              </button>
@@ -436,20 +478,6 @@ block content
         if (typeof AOS !== 'undefined') AOS.refresh();
     }
     
-    // Função auxiliar para gerar os placares dentro da lista JS
-    function renderScoreBadges(match) {
-        let tbHtml = (match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0)) 
-            ? `<span class="badge bg-danger">TB:${match.set3.p1}-${match.set3.p2}</span>` 
-            : '';
-        
-        return `
-            <div class="d-flex justify-content-center gap-1">
-                <span class="badge bg-dark">${match.set1.p1}-${match.set1.p2}</span>
-                <span class="badge bg-dark">${match.set2.p1}-${match.set2.p2}</span>
-                ${tbHtml}
-            </div>`;
-    }
-
     async function exportWeeklyBulletin(element) {
         const adminPhone = element.getAttribute('data-admin-phone');
         const round = element.getAttribute('data-round');

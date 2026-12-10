@@ -49,16 +49,24 @@ router.post('/update-profile', async (req, res) => {
             return res.status(400).json({ success: false, error: 'O telefone informado é inválido.' });
         }
 
+        // E-mail é o login: não pode pertencer a outra conta
+        const newEmail = email.trim().toLowerCase();
+        const emailTaken = await User.exists({ email: newEmail, _id: { $ne: req.session.userId } });
+        if (emailTaken) {
+            return res.status(400).json({ success: false, error: 'Este e-mail já está em uso por outra conta.' });
+        }
+
         // Atualiza os dados na coleção de Usuários
         await User.findByIdAndUpdate(req.session.userId, {
             $set: {
                 fullName: fullName.trim(),
                 nickname: nickname ? nickname.trim() : "",
-                email: email.trim().toLowerCase(),
+                email: newEmail,
                 phone: phone.trim()
             }
         });
 
+        req.session.userEmail = newEmail; // mantém a sessão coerente com o novo e-mail
         res.json({ success: true, message: 'Seus dados foram atualizados com sucesso!' });
     } catch (err) {
         console.error(err);
