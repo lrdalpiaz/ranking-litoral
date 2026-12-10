@@ -1,8 +1,8 @@
-var express = require('express');
+const express = require('express');
 const User = require('../models/User'); // Ajuste o caminho se necessário
-const RegistrationRequest = require('../models/RegistrationRequest');
 const { registrationLimiter } = require('../middleware/rateLimits');
-var router = express.Router();
+const { requireAdmin } = require('../middleware/auth');
+const router = express.Router();
 
 
 // 1. ROTA GET: Exibe o formulário
@@ -66,15 +66,11 @@ router.post('/submit', registrationLimiter, async (req, res) => {
 });
 
 // 1. ROTA PARA EXIBIR A TELA DE NOVOS USUÁRIOS
-router.get('/admin/users/pending', async (req, res) => {
+router.get('/admin/users/pending', requireAdmin, async (req, res) => {
     try {
-        // Trava de segurança para apenas administradores acessarem
-        if (!req.session.userId || req.session.role !== 'admin') {
-            return res.redirect('/matches/ranking');
-        }
 
         // Busca apenas os usuários com status pendente
-        const pendingUsers = await User.find({ status: 'pending' }).sort({ createdAt: -1 }).lean();
+        const pendingUsers = await User.find({ status: 'pending' }).sort({ creationDate: -1 }).lean();
         res.render('pending_users', { 
             title: 'Aprovar Novos Usuários',
             pendingUsers 
@@ -86,11 +82,8 @@ router.get('/admin/users/pending', async (req, res) => {
 });
 
 // 2. API PARA ACEITAR OU REJEITAR O USUÁRIO
-router.post('/admin/user-moderation', async (req, res) => {
+router.post('/admin/user-moderation', requireAdmin, async (req, res) => {
     try {
-        if (!req.session.userId || req.session.role !== 'admin') {
-            return res.status(403).json({ success: false, error: 'Não autorizado.' });
-        }
 
         const { userId, action } = req.body; // action: 'approve' ou 'reject'
 

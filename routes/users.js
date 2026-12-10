@@ -1,7 +1,7 @@
-var express = require('express');
+const express = require('express');
 const User = require('../models/User');
 const { requireAdmin } = require('../middleware/auth');
-var router = express.Router();
+const router = express.Router();
 
 // Listagens de usuários: somente admin, e nunca com senha
 router.get('/usuarios', requireAdmin, async (req, res) => {

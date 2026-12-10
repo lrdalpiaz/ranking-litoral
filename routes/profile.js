@@ -1,7 +1,7 @@
-var express = require('express');
+const express = require('express');
 const User = require('../models/User');
 const { passwordChangeLimiter } = require('../middleware/rateLimits');
-var router = express.Router();
+const router = express.Router();
 
 router.get('/', async (req, res) => {
     try {

@@ -1,9 +1,10 @@
-var express = require('express');
-var router = express.Router();
+const express = require('express');
+const router = express.Router();
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const Match = require('../models/Match');
 const { requireAdmin } = require('../middleware/auth');
+const CLASSES = require('../models/classes');
 
 function generateSchedule(players, startDate) {
     const schedule = [];
@@ -44,12 +45,14 @@ function generateSchedule(players, startDate) {
 }
 
 router.post('/create', requireAdmin, async (req, res) => {
+    let createdId = null;
     try {
         const { name, startDate } = req.body;
         const tournament = await Tournament.create({ name, startDate });
-        const classes = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        createdId = tournament._id;
+        const allMatches = [];
 
-        for (let cls of classes) {
+        for (const cls of CLASSES) {
             const count = parseInt(req.body[`groupsCount_${cls}`]) || 0;
             
             for (let g = 1; g <= count; g++) {
@@ -64,16 +67,12 @@ router.post('/create', requireAdmin, async (req, res) => {
                     // Gera as rodadas enviando os objetos completos
                     const matches = generateSchedule(playersData, startDate); 
                     
-                    for (let m of matches) {
-                        await Match.create({
+                    for (const m of matches) {
+                        allMatches.push({
                             tournamentId: tournament._id,
                             className: cls,
                             groupNumber: g,
-                            // player1: m.player1.name,
-                            // player1Email: m.player1.email,
                             player1Id: m.player1,
-                            // player2: m.player2.name,
-                            // player2Email: m.player2.email,
                             player2Id: m.player2,
                             round: m.round,
                             deadline: m.deadline,
@@ -83,8 +82,14 @@ router.post('/create', requireAdmin, async (req, res) => {
                 }
             }
         }
+        // Grava todas as partidas de uma vez; se algo falhar, o torneio criado acima é removido (nada fica pela metade)
+        await Match.insertMany(allMatches);
         res.status(200).json({ success: true });
     } catch (err) {
+        if (createdId) {
+            await Match.deleteMany({ tournamentId: createdId }).catch(() => {});
+            await Tournament.deleteOne({ _id: createdId }).catch(() => {});
+        }
         console.error('Erro ao criar torneio:', err);
         res.status(400).json({ success: false, error: 'Não foi possível criar o torneio. Verifique os dados.' });
     }

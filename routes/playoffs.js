@@ -1,14 +1,14 @@
-var express = require('express');
-var router = express.Router();
+const express = require('express');
+const { requireAdmin } = require('../middleware/auth');
+const router = express.Router();
 const Match = require('../models/Match');
 const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const User = require('../models/User');
 const Tournament = require('../models/Tournament');
 const { calculateStanding, compareAcrossGroups } = require('../public/javascripts/rankingLogic');
 
-router.post('/lock-groups/:tournamentId', async (req, res) => {
+router.post('/lock-groups/:tournamentId', requireAdmin, async (req, res) => {
     try {
-        if (!req.session.userId || req.session.role !== 'admin') return res.status(403).send("Negado");
         
         const { tournamentId } = req.params;
         
@@ -33,8 +33,6 @@ router.post('/lock-groups/:tournamentId', async (req, res) => {
                 const p1 = await getPlayerFromStanding(allMatches, src1.class, src1.groupNumber, src1.position);
                 if (p1) {
                     pm.player1Id = p1.player;
-                    // pm.player1 = p1.name;
-                    // pm.player1Email = p1.email;
                 }
             }
 
@@ -44,8 +42,6 @@ router.post('/lock-groups/:tournamentId', async (req, res) => {
                 const p2 = await getPlayerFromStanding(allMatches, src2.class, src2.groupNumber, src2.position);
                 if (p2) {
                     pm.player2Id = p2.player;
-                    // pm.player2 = p2.name;
-                    // pm.player2Email = p2.email;
                 }
             }
 
@@ -112,9 +108,8 @@ async function getPlayerFromStanding(allMatches, className, groupNumber, positio
 
 
 // Rota para abrir o formulário de configuração (Admin)
-router.get('/admin', async (req, res) => {
+router.get('/admin', requireAdmin, async (req, res) => {
     try {
-        if (!req.session.userId || req.session.role !== 'admin') return res.redirect('/login');
         
         const selectedTournament = req.query.tournamentId;
         const selectedClass = req.query.class || 'A';
@@ -149,11 +144,8 @@ router.get('/admin', async (req, res) => {
 });
 
 // Rota POST para salvar o confronto estruturado
-router.post('/create', async (req, res) => {
+router.post('/create', requireAdmin, async (req, res) => {
     try {
-        if (!req.session.userId || req.session.role !== 'admin') {
-            return res.status(403).json({ success: false, error: "Acesso negado." });
-        }
 
         const { tournamentId, class: className, playoffStage, p1Group, p1Pos, p2Group, p2Pos } = req.body;
 
@@ -167,10 +159,6 @@ router.post('/create', async (req, res) => {
             player1Source: { class: className, groupNumber: parseInt(p1Group), position: parseInt(p1Pos) },
             player2Source: { class: className, groupNumber: parseInt(p2Group), position: parseInt(p2Pos) },
             // Inicialmente sem nomes, até o fechamento da fase de grupos
-            // player1: null,
-            // player1Email: null,
-            // player2: null,
-            // player2Email: null
         });
 
         res.redirect(`/playoffs/matches?tournamentId=${tournamentId}&class=${className}`);
@@ -180,9 +168,8 @@ router.post('/create', async (req, res) => {
     }
 });
 
-router.post('/setup-bracket', async (req, res) => {
+router.post('/setup-bracket', requireAdmin, async (req, res) => {
     try {
-        if (!req.session.userId || req.session.role !== 'admin') return res.redirect('/login');
         
         const { tournamentId, class: className } = req.body;
 
@@ -228,10 +215,6 @@ router.post('/setup-bracket', async (req, res) => {
                 player1Source: { class: className, groupNumber: g1, position: pos1 },
                 player2Source: { class: className, groupNumber: g2, position: pos2 },
                 // Enviamos strings vazias explicitamente para passar pela validação antiga se necessário
-                // player1: "",
-                // player1Email: "",
-                // player2: "",
-                // player2Email: ""
             });
         }
 

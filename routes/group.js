@@ -1,15 +1,13 @@
-var express = require('express');
+const express = require('express');
 const User = require('../models/User'); // Ajuste o caminho se necessário
 const Tournament = require('../models/Tournament'); // Ajuste o caminho se necessário
 const Match = require('../models/Match'); // Ajuste o caminho se necessário
-var router = express.Router();
+const { requireAdmin } = require('../middleware/auth');
+const router = express.Router();
 
 // 1. TELA DE GERENCIAMENTO DE GRUPOS (Apenas Admin)
-router.get('/admin/edit', async (req, res) => {
+router.get('/admin/edit', requireAdmin, async (req, res) => {
     try {
-        if (!req.session.userId || req.session.role !== 'admin') {
-            return res.redirect('/matches/ranking');
-        }
 
         const { tournamentId, class: className } = req.query;
 
@@ -55,11 +53,8 @@ router.get('/admin/edit', async (req, res) => {
 });
 
 // 2. API DE SUBSTITUIÇÃO EM LOTE NO BANCO DE DADOS
-router.post('/admin/substitute-player', async (req, res) => {
+router.post('/admin/substitute-player', requireAdmin, async (req, res) => {
     try {
-        if (!req.session.userId || req.session.role !== 'admin') {
-            return res.status(403).json({ success: false, error: 'Não autorizado.' });
-        }
 
         const { tournamentId, className, oldPlayerId, newPlayerId } = req.body;
 

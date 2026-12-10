@@ -43,10 +43,6 @@ function updateSimulation() {
       // Se o jogo já foi jogado na realidade, retornamos a estrutura original do banco intacta
       if (m.played) {
         return {
-          // player1: m.player1Id.name,
-          // player2: m.player2Id.name,
-          // player1Email: m.player1Id.email,
-          // player2Email: m.player2Id.email,
           player1Id: m.player1Id,
           player2Id: m.player2Id,
           className: m.className,
@@ -68,10 +64,6 @@ function updateSimulation() {
       const s3p2In = document.querySelector(`[data-match="${i}"][data-set="3"][data-player="p2"]`);
 
       return {
-        // player1: m.player1Id.name,
-        // player2: m.player2Id.name,
-        // player1Email: m.player1Id.email,
-        // player2Email: m.player2Id.email,
         player1Id: m.player1Id,
         player2Id: m.player2Id,
         className: m.className,

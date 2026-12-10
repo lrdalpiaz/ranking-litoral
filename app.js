@@ -1,23 +1,23 @@
-var createError = require('http-errors');
-var express = require('express');
-var path = require('path');
-var cookieParser = require('cookie-parser');
-var logger = require('morgan');
+const createError = require('http-errors');
+const express = require('express');
+const path = require('path');
+const cookieParser = require('cookie-parser');
+const logger = require('morgan');
 const mongoose = require('mongoose');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
 require('dotenv').config();
 
-var indexRouter = require('./routes/index');
-var usersRouter = require('./routes/users');
-var simulatorRouter = require('./routes/simulator.js');
-var matchesRouter = require('./routes/matches');
-var playoffsRouter = require('./routes/playoffs');
-var tournamentsRouter = require('./routes/tournaments');
-var registrationRouter = require('./routes/registration');
-var profileRouter = require('./routes/profile');
-var groupRouter = require('./routes/group');
-var app = express();
+const indexRouter = require('./routes/index');
+const usersRouter = require('./routes/users');
+const simulatorRouter = require('./routes/simulator.js');
+const matchesRouter = require('./routes/matches');
+const playoffsRouter = require('./routes/playoffs');
+const tournamentsRouter = require('./routes/tournaments');
+const registrationRouter = require('./routes/registration');
+const profileRouter = require('./routes/profile');
+const groupRouter = require('./routes/group');
+const app = express();
 
 // Segredos vêm SEMPRE do ambiente (.env local ou variáveis do servidor). Nada de valor padrão no código.
 const mongoURI = process.env.MONGODB_URI;
@@ -37,6 +37,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'pug');
 
 // Regras de placar disponíveis nos templates (ex.: ScoreRules.matchOutcome(match))
+app.locals.CLASSES = require('./models/classes');
 app.locals.ScoreRules = require('./public/javascripts/scoreRules');
 
 // Datas de prazo: são gravadas como dia (meia-noite/meio-dia UTC); formatar em UTC evita mostrar o dia anterior no Brasil

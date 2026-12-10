@@ -1,5 +1,5 @@
-var express = require('express');
-var router = express.Router();
+const express = require('express');
+const router = express.Router();
 const Match = require('../models/Match');
 const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const Tournament = require('../models/Tournament');

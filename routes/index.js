@@ -1,16 +1,22 @@
-var express = require('express');
+const express = require('express');
 const User = require('../models/User');
 const { loginLimiter } = require('../middleware/rateLimits');
-var router = express.Router();
+const router = express.Router();
 
 router.get('/login', (req, res) => {
   res.render('login');
 });
 
-router.get('/logout', (req, res) => {
-  req.session.destroy();
-  res.redirect('/matches/pending');
+// Logout por POST (um link/imagem de outro site não consegue deslogar o usuário)
+router.post('/logout', (req, res) => {
+  req.session.destroy(() => {
+    res.clearCookie('connect.sid');
+    res.redirect('/matches/pending');
+  });
 });
+
+// Links antigos para /logout apenas levam à página inicial, sem deslogar
+router.get('/logout', (req, res) => res.redirect('/matches/pending'));
 
 // Senha padrão antiga (usada pelo seed). Contas que ainda a usam precisam de redefinição pelo admin.
 const LEGACY_DEFAULT_PASSWORD = '123456';

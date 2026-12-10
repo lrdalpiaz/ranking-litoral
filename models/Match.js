@@ -4,11 +4,6 @@ const matchSchema = new mongoose.Schema({
   tournamentId: mongoose.Schema.Types.ObjectId,
   className: String, // 'A', 'B', etc.
   groupNumber: Number, // 1, 2, 3...
-  // player1: { type: String, required: false, default: null },
-  // player1Email: { type: String, required: false, default: null },
-  // player2: { type: String, required: false, default: null },
-  // player2Email: { type: String, required: false, default: null },
-
   player1Id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   player2Id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
 
@@ -22,7 +17,6 @@ const matchSchema = new mongoose.Schema({
   // 'normal' = placar jogado | 'wo' = WO simples (6-0 6-0 para quem compareceu) | 'not_played' = 0x0 / WO duplo
   // null em partidas antigas: o tipo é deduzido do placar.
   result: { type: String, enum: ['normal', 'wo', 'not_played', null], default: null },
-  date: { type: Date, default: Date.now },
   
   isPlayoff: { type: Boolean, default: false },
   playoffStage: { type: String, enum: ['quartas', 'semifinal', 'final'], default: null },
@@ -35,5 +29,11 @@ const matchSchema = new mongoose.Schema({
   player1Source: { class: String, groupNumber: Number, position: Number },
   player2Source: { class: String, groupNumber: Number, position: Number }
 }, { collection: 'matches' });
+
+// Consultas mais comuns: agenda/ranking por torneio+classe+grupo, chave de playoff e partidas de um jogador
+matchSchema.index({ tournamentId: 1, className: 1, groupNumber: 1, round: 1 });
+matchSchema.index({ tournamentId: 1, className: 1, playoffKey: 1 });
+matchSchema.index({ player1Id: 1 });
+matchSchema.index({ player2Id: 1 });
 
 module.exports = mongoose.model('Match', matchSchema);

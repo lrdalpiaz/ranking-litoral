@@ -1,5 +1,5 @@
-var express = require('express');
-var router = express.Router();
+const express = require('express');
+const router = express.Router();
 const Match = require('../models/Match');
 const { PLAYER_PUBLIC_FIELDS } = require('../models/fields');
 const User = require('../models/User');
@@ -7,6 +7,7 @@ const Tournament = require('../models/Tournament');
 const { calculateStanding } = require('../public/javascripts/rankingLogic');
 const ScoreRules = require('../public/javascripts/scoreRules');
 const { requireAdmin } = require('../middleware/auth');
+const CLASSES = require('../models/classes');
 
 router.get('/pending', async (req, res) => {
     try {
@@ -49,11 +50,8 @@ router.get('/pending', async (req, res) => {
     }
 });
 
-router.get('/admin/export-week/:round', async (req, res) => {
+router.get('/admin/export-week/:round', requireAdmin, async (req, res) => {
         try {
-        if (!req.session.userId || req.session.role !== 'admin') {
-            return res.status(403).json({ success: false, error: 'Não autorizado.' });
-        }
 
         const roundNumber = parseInt(req.params.round);
         const { tournamentId } = req.query; // 👈 CAPTURA O TORNEIO ATIVO DA BARRA DE FILTROS
@@ -281,7 +279,7 @@ router.get('/ranking', async (req, res) => {
         }
 
         // 5. Garante que as classes padrão existam no objeto para o Pug não dar erro de loop
-        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(cls => {
+        CLASSES.forEach(cls => {
             if (!tournamentData[cls]) tournamentData[cls] = {};
         });
 
