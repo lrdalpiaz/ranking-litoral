@@ -55,12 +55,16 @@ app.use(session({
   secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
-  // Sessões salvas no Mongo: sobrevivem a restart e não vazam memória
-  store: MongoStore.create({ mongoUrl: mongoURI, collectionName: 'sessions' }),
+  // Sessões salvas no Mongo: sobrevivem a restart e não vazam memória.
+  // Nome próprio para não misturar com a coleção 'sessions' que já existe no banco sample_mflix.
+  store: MongoStore.create({ mongoUrl: mongoURI, collectionName: 'app_sessions' }),
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProduction, // Em produção o cookie só trafega via HTTPS
+    // 'auto': o cookie recebe a flag Secure quando a requisição chega por HTTPS (via proxy do Render).
+    // Com secure:true fixo, se o app não reconhecer o HTTPS o cookie é descartado em silêncio
+    // e o login "funciona" mas o usuário não fica logado.
+    secure: isProduction ? 'auto' : false,
     maxAge: 1000 * 60 * 60 * 24 // Login dura 24 horas
   }
 }));
