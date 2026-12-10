@@ -3,7 +3,7 @@ extends layout
 block content
   .container.mt-4#main-container(data-class=selectedClass data-group=selectedGroup data-tournament=selectedTournament data-admin-phone=(adminUser && adminUser.role === 'admin' && adminUser.phone ? adminUser.phone.replace(/\D/g, '') : ''))
     .d-flex.justify-content-between.align-items-center.mb-4(data-aos="fade-down")
-      h2.fw-bold.text-uppercase 📅 Agenda de jogos
+      h2.fw-bold.text-uppercase #[i.bi.bi-calendar3.me-2(aria-hidden="true")] Agenda de jogos
       if selectedClass || selectedGroup
         a.btn.btn-sm.btn-outline-danger.rounded-0(href="/matches/pending") Limpar Filtros
 
@@ -13,7 +13,7 @@ block content
         .row.align-items-end.g-2
           //- Tournament
           .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 🏆 Temporada
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Temporada
             select.form-select.form-select-sm.border-success(
               style="height: 38px;" 
               onchange=`location.href='/matches/pending?tournamentId=' + this.value + '&class=${selectedClass}&group=${selectedGroup}'`
@@ -26,7 +26,7 @@ block content
         
           //- Class
           .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 🎾 Classe
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Classe
             .btn-group.w-100(style="height: 38px;")
               each c in CLASSES
                 button.btn.btn-sm.filter-btn-class(
@@ -38,7 +38,7 @@ block content
           
           //- Filtro de Grupo
           .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 👥 Grupo
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-people.me-1(aria-hidden="true")] Grupo
             .btn-group.w-100(style="height: 38px;")
               each g in [1, 2, 3, 4]
                 button.btn.btn-sm.filter-btn-group(
@@ -69,9 +69,10 @@ block content
                     data-deadline=formatDate(match.deadline)
                     data-tournament=selectedTournament
                     title="Exportar Boletim da Semana para o WhatsApp"
-                    style="cursor: pointer; font-size: 1rem; color: #25D366; display: inline-block; vertical-align: middle;"
+                    style="cursor: pointer; font-size: 1.1rem; display: inline-block; vertical-align: middle;"
+                    class="icon-whatsapp"
                     onclick="exportWeeklyBulletin(this)"
-                  ) 📲
+                  ) #[i.bi.bi-whatsapp(aria-hidden="true")]
           .card.mb-2.border-0.shadow-sm(data-aos="fade-up" data-aos-delay=(index % 5) * 50)
             .card-body.py-3(id=`match-row-${match._id}` class=match.played ? 'bg-light' : '')
               //- Dentro do card-body do loop de matches
@@ -98,8 +99,9 @@ block content
                           target="_blank"
                           title="Chamar no WhatsApp"
                           style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;"
+                          class="icon-whatsapp"
                           onclick="event.stopPropagation();"
-                        ) 📞
+                        ) #[i.bi.bi-whatsapp(aria-hidden="true")]
 
                     //- CONTAINER DO PLACAR
                     .col-12.col-md-6.my-2.my-md-0(id=`score-container-${match._id}`)
@@ -128,8 +130,9 @@ block content
                           target="_blank"
                           title="Chamar no WhatsApp"
                           style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;"
+                          class="icon-whatsapp"
                           onclick="event.stopPropagation();"
-                        ) 📞
+                        ) #[i.bi.bi-whatsapp(aria-hidden="true")]
                 
                 //- Ação
                 .col-md-2.text-end(id=`action-container-${match._id}`)
@@ -399,8 +402,8 @@ block content
                                       data-tournament="${activeTournamentId}"
                                       data-deadline="${formattedDeadline}"
                                       title="Exportar Boletim da Semana para o WhatsApp"
-                                      style="cursor: pointer; font-size: 1rem; color: #25D366; display: inline-block; vertical-align: middle;"
-                                      onclick="exportWeeklyBulletin(this)">📲</span>
+                                      style="cursor: pointer; font-size: 1.1rem; display: inline-block; vertical-align: middle;"
+                                      onclick="exportWeeklyBulletin(this)"><i class="bi bi-whatsapp" aria-hidden="true"></i></span>
                             ` : ''}
                         </h4>
                     </div>`;
@@ -416,13 +419,13 @@ block content
             const p1Phone = match.player1Id && match.player1Id.phone ? match.player1Id.phone.replace(/\D/g, '') : null;
             const p1Name = match.player1Id ? (match.player1Id.nickname || match.player1Id.name) : "";
             const linkP1 = p1Phone
-                ? `<a href="https://wa.me/55${p1Phone}?text=Olá%20${encodeURIComponent(p1Name)},%20sou%20seu%20adversário%20no%20Litoral%20Tour.%20Vamos%20agendar%20nosso%20jogo?" target="_blank" title="Chamar no WhatsApp" style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;" onclick="event.stopPropagation();">📞</a>`
+                ? `<a href="https://wa.me/55${p1Phone}?text=Olá%20${encodeURIComponent(p1Name)},%20sou%20seu%20adversário%20no%20Litoral%20Tour.%20Vamos%20agendar%20nosso%20jogo?" target="_blank" title="Chamar no WhatsApp" style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;" class="icon-whatsapp" onclick="event.stopPropagation();"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>`
                 : '';
 
             const p2Phone = match.player2Id && match.player2Id.phone ? match.player2Id.phone.replace(/\D/g, '') : null;
             const p2Name = match.player2Id ? (match.player2Id.nickname || match.player2Id.name) : "";
             const linkP2 = p2Phone
-                ? `<a href="https://wa.me/55${p2Phone}?text=Olá%20${encodeURIComponent(p2Name)},%20sou%20seu%20adversário%20no%20Litoral%20Tour.%20Vamos%20agendar%20nosso%20jogo?" target="_blank" title="Chamar no WhatsApp" style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;" onclick="event.stopPropagation();">📞</a>`
+                ? `<a href="https://wa.me/55${p2Phone}?text=Olá%20${encodeURIComponent(p2Name)},%20sou%20seu%20adversário%20no%20Litoral%20Tour.%20Vamos%20agendar%20nosso%20jogo?" target="_blank" title="Chamar no WhatsApp" style="cursor: pointer; text-decoration: none; font-size: 0.85rem; margin-left: 4px; display: inline-flex; position: relative; z-index: 999;" class="icon-whatsapp" onclick="event.stopPropagation();"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>`
                 : '';
 
             // SEU HTML ORIGINAL (Apenas adicionado d-flex e os links nas colunas dos jogadores)

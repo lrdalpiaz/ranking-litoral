@@ -1,0 +1,239 @@
+/* =====================================================================
+   Tema do Ranking Top Litoral Norte
+   Tokens de cor e tipografia: mude aqui e o site inteiro acompanha.
+   ===================================================================== */
+
+:root {
+  /* Cores da marca */
+  --rt-green: #1b4d3e;          /* Verde quadra (Roland Garros) */
+  --rt-green-rgb: 27, 77, 62;
+  --rt-green-soft: #e6efeb;
+  --rt-clay: #d35400;           /* Laranja saibro */
+  --rt-clay-rgb: 211, 84, 0;
+  --rt-clay-hover: #b84600;
+  --rt-clay-dark: #a04000;
+  --rt-clay-soft: #fbe9dd;      /* Saibro claro (fundos e badges) */
+  --rt-sand: #f3c178;           /* Areia (pendências) */
+  --rt-cream: #fdfaf5;          /* Fundo creme */
+  --rt-ink: #1b4d3e;            /* Texto principal */
+  --rt-muted: #66756f;          /* Texto secundário */
+  --rt-border: #e7e2d9;
+  --rt-surface: #ffffff;
+  --rt-whatsapp: #1fa855;
+
+  /* Tipografia */
+  --rt-font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --rt-font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Compatibilidade com nomes antigos usados nas views */
+  --clay-orange: var(--rt-clay);
+  --clay-dark: var(--rt-clay-dark);
+  --forest-green: var(--rt-green);
+  --cream-bg: var(--rt-cream);
+
+  /* Bootstrap passa a usar a paleta do circuito (bg-*, text-*, badges) */
+  --bs-body-font-family: var(--rt-font-body);
+  --bs-body-color: var(--rt-ink);
+  --bs-body-bg: var(--rt-cream);
+  --bs-border-color: var(--rt-border);
+  --bs-secondary-color: var(--rt-muted);
+  --bs-link-color: var(--rt-clay-dark);
+  --bs-link-color-rgb: 160, 64, 0;
+  --bs-link-hover-color: var(--rt-clay);
+  --bs-link-hover-color-rgb: 211, 84, 0;
+  --bs-primary: var(--rt-green);
+  --bs-primary-rgb: var(--rt-green-rgb);
+  --bs-success: var(--rt-green);
+  --bs-success-rgb: var(--rt-green-rgb);
+  --bs-secondary-rgb: 102, 117, 111;
+  --bs-info-rgb: 251, 233, 221;   /* = --rt-clay-soft: WO */
+  --bs-warning-rgb: 243, 193, 120; /* = --rt-sand: pendente */
+  --bs-danger-rgb: 179, 38, 30;
+  --bs-dark-rgb: var(--rt-green-rgb);
+}
+
+/* ---------- Tipografia: uma fonte de display e uma de texto ---------- */
+body {
+  font-family: var(--rt-font-body);
+  background-color: var(--rt-cream);
+  color: var(--rt-ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .h1, .h2, .h3, .navbar-brand {
+  font-family: var(--rt-font-display);
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+h4, h5, h6, .h4, .h5, .h6 {
+  font-family: var(--rt-font-body);
+  font-weight: 700;
+}
+
+.text-muted { color: var(--rt-muted) !important; }
+
+/* Escala fixa de tamanhos */
+.small, small { font-size: 0.8125rem; }
+
+/* ---------- Ícones (Bootstrap Icons) ---------- */
+.bi { line-height: 1; vertical-align: -0.125em; }
+.icon-whatsapp, .icon-whatsapp:hover { color: var(--rt-whatsapp) !important; text-decoration: none; }
+
+/* Badges com texto escuro quando o fundo é claro (WO / pendente) */
+.badge.bg-info, .badge.bg-warning { color: var(--rt-ink) !important; }
+.badge.bg-info { border: 1px solid rgba(var(--rt-clay-rgb), 0.35); }
+
+/* ---------- Componentes ---------- */
+/* Navbar Elegante */
+.navbar {
+  background-color: var(--rt-green) !important;
+  border-bottom: 4px solid var(--rt-clay);
+  padding: 0.8rem 0;
+}
+.navbar-brand { color: white !important; letter-spacing: 1px; }
+.nav-link { color: rgba(255,255,255,0.9) !important; font-weight: 700; margin: 0 10px; text-transform: uppercase; font-size: 0.85rem; }
+.nav-link:hover { color: var(--rt-clay) !important; }
+
+/* Cards Estilo Clube */
+.card {
+  background: white !important;
+  border: none;
+  border-radius: 4px; /* Menos arredondado, mais clássico */
+  box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+  border-top: 5px solid var(--rt-clay);
+}
+/* Cabeçalho branco por padrão; respeita bg-* quando informado (ex.: bg-dark, bg-success) */
+.card-header:not([class*="bg-"]) {
+  background: white !important;
+  border-bottom: 1px solid #eee;
+  color: var(--rt-green);
+  padding: 1.2rem;
+}
+
+/* 1. Botão Selecionado / Sólido / Ativo (Estilo Saibro) */
+.btn-success,
+.btn-success:active,
+.btn-success:focus,
+.btn-group .btn-success.active,
+.btn-outline-success.active,
+.btn-group .btn-outline-success.active {
+  background-color: var(--rt-clay) !important; /* Laranja Saibro */
+  border-color: var(--rt-clay) !important;
+  color: #ffffff !important;
+  font-weight: bold;
+  box-shadow: 0 4px 8px rgba(var(--rt-clay-rgb), 0.2);
+}
+
+.btn-success:hover,
+.btn-outline-success.active:hover,
+.btn-group .btn-outline-success.active:hover {
+  background-color: var(--rt-clay-hover) !important; /* Saibro um pouco mais escuro no hover */
+  border-color: var(--rt-clay-hover) !important;
+  color: #ffffff !important;
+}
+
+/* 2. Botão de Contorno / Não Selecionado (Verde Floresta) */
+.btn-outline-success {
+  color: var(--rt-green) !important;
+  border-color: var(--rt-green) !important;
+  background-color: transparent !important;
+  font-weight: bold;
+  transition: all 0.2s ease-in-out;
+}
+
+/* Hover no botão não selecionado: vira Verde Floresta antes de ser clicado */
+.btn-outline-success:hover {
+  background-color: var(--rt-green) !important;
+  border-color: var(--rt-green) !important;
+  color: #ffffff !important;
+}
+
+/* 3. Badges e Backgrounds de Sucesso */
+.bg-success {
+  background-color: var(--rt-green) !important;
+  color: #ffffff !important;
+}
+
+/* 4. Destaque das Tabelas de Classificados (Fase Inicial e Simulador) */
+.table-success,
+tr.table-success td {
+  background-color: rgba(var(--rt-green-rgb), 0.12) !important; /* 12% de opacidade do Verde Floresta */
+  color: var(--rt-green) !important;
+  --bs-table-accent-bg: transparent !important;
+}
+/* Borda lateral sofisticada para a zona de classificação */
+table tbody tr.table-success td:first-child {
+  border-left: 5px solid var(--rt-green) !important;
+}
+
+/* 5. Campos de Seleção e Inputs do Torneio */
+.form-select.border-success,
+.form-control.border-success {
+  border-color: var(--rt-green) !important;
+}
+.form-select:focus,
+.form-control:focus {
+  box-shadow: 0 0 0 0.25rem rgba(var(--rt-green-rgb), 0.25) !important;
+  border-color: var(--rt-green) !important;
+}
+
+.table thead {
+  background-color: var(--rt-green);
+  color: white;
+}
+.table-hover tbody tr:hover {
+  background-color: rgba(var(--rt-clay-rgb), 0.05);
+}
+
+td.table-primary {
+    color: var(--rt-clay-dark) !important; /* Azul mais forte para os números */
+    border-bottom: transparent !important;
+}
+
+/* Garante que o verde dos classificados não suma com o azul dos pontos */
+tr.table-success td.table-primary {
+    background-color: rgba(var(--rt-clay-rgb), 0.05) !important;
+}
+
+/* Estado Normal: Força o Verde Floresta e remove cinzas padrões do Bootstrap */
+.nav-pills .nav-link,
+.btn-outline-clay,
+.nav-pills .nav-link:not(.active) {
+  color: var(--rt-green) !important;
+  border: 2px solid var(--rt-green) !important;
+  background-color: transparent !important;
+  font-weight: bold;
+  text-transform: uppercase;
+  transition: all 0.2s ease-in-out;
+  opacity: 1 !important;
+}
+
+/* Estado Hover e Ativo: Força o Laranja Saibro com texto Branco */
+.nav-pills .nav-link:hover,
+.btn-outline-clay:hover,
+.nav-pills .nav-link.active,
+.btn-outline-clay.active {
+  background-color: var(--rt-clay) !important; /* Laranja Saibro */
+  border-color: var(--rt-clay) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 8px rgba(var(--rt-clay-rgb), 0.2) !important;
+}
+/* Badge de destaque */
+.badge.bg-dark { background-color: var(--rt-green) !important; }
+
+/* Botões escuros seguem o verde do circuito (ex.: grupo selecionado) */
+.btn-dark, .btn-check:checked + .btn-outline-dark, .btn-outline-dark.active {
+  --bs-btn-bg: var(--rt-green);
+  --bs-btn-border-color: var(--rt-green);
+  --bs-btn-hover-bg: #143a2f;
+  --bs-btn-hover-border-color: #143a2f;
+  --bs-btn-active-bg: #143a2f;
+  --bs-btn-active-border-color: #143a2f;
+  background-color: var(--rt-green);
+  border-color: var(--rt-green);
+}
+
+/* Menu: rótulos não quebram linha (ícone ao lado do texto) */
+.navbar .nav-link { white-space: nowrap; }

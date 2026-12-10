@@ -9,182 +9,25 @@ html(lang="pt-br")
     link(rel="icon" type="image/png" href="/images/favicon-32x32.png")
     //- Se quiser suporte para dispositivos Apple (ícone na tela inicial)
     link(rel="apple-touch-icon" href="/images/favicon-32x32.png")
-    //- Bootstrap 5 & Icons
+    //- Bootstrap 5, ícones e fontes (servidos pelo próprio site, sem CDN)
     link(rel="stylesheet" href="/stylesheets/bootstrap.min.css")
+    link(rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css")
+    link(rel="stylesheet" href="/vendor/inter/index.css")
+    link(rel="stylesheet" href="/vendor/playfair/900.css")
     //- link(rel="stylesheet" href="https://jsdelivr.net")    
     //- 2. AOS Animation CSS
     link(href="/stylesheets/aos.css" rel="stylesheet")
-    //- Fontes: Playfair Display para títulos (clássico) e Lato para corpo
-    link(href="https://googleapis.com" rel="stylesheet")
     link(href="https://cdn.jsdelivr.net/npm/tom-select@2.5.2/dist/css/tom-select.css" rel="stylesheet")
+    //- Tema do site (tokens de cor e tipografia)
+    link(rel="stylesheet" href="/stylesheets/theme.css")
     
-    style.
-      :root {
-        --clay-orange: #d35400; /* Laranja Saibro */
-        --clay-dark: #a04000;   /* Saibro Escuro */
-        --forest-green: #1b4d3e; /* Verde Roland Garros */
-        --cream-bg: #fdfaf5;    /* Creme Clássico */
-      }
-      
-      body {
-        font-family: 'Lato', sans-serif;
-        background-color: #fdfaf5; 
-        background-attachment: fixed;
-        /* Centraliza o logo e impede que ele se repita */
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: 60%; /* Ajuste a porcentagem para aumentar/diminuir o logo no fundo */
-        color: #1b4d3e;
-        min-height: 100vh;
-      }
-
-      h1, h2, h3, .navbar-brand {
-        font-family: 'Playfair Display', serif;
-        font-weight: 900;
-      }
-
-      /* Navbar Elegante */
-      .navbar {
-        background-color: var(--forest-green) !important;
-        border-bottom: 4px solid var(--clay-orange);
-        padding: 0.8rem 0;
-      }
-      .navbar-brand { color: white !important; letter-spacing: 1px; }
-      .nav-link { color: rgba(255,255,255,0.9) !important; font-weight: 700; margin: 0 10px; text-transform: uppercase; font-size: 0.85rem; }
-      .nav-link:hover { color: var(--clay-orange) !important; }
-
-      /* Cards Estilo Clube */
-      .card {
-        background: white !important;
-        border: none;
-        border-radius: 4px; /* Menos arredondado, mais clássico */
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        border-top: 5px solid var(--clay-orange);
-      }
-      .card-header {
-        background: white !important;
-        border-bottom: 1px solid #eee;
-        color: var(--forest-green);
-        padding: 1.2rem;
-      }
-
-      /* 1. Botão Selecionado / Sólido / Ativo (Estilo Saibro) */
-      .btn-success,
-      .btn-success:active,
-      .btn-success:focus,
-      .btn-group .btn-success.active,
-      .btn-outline-success.active,
-      .btn-group .btn-outline-success.active {
-        background-color: #d35400 !important; /* Laranja Saibro */
-        border-color: #d35400 !important;
-        color: #ffffff !important;
-        font-weight: bold;
-        box-shadow: 0 4px 8px rgba(211, 84, 0, 0.2);
-      }
-      
-      .btn-success:hover,
-      .btn-outline-success.active:hover,
-      .btn-group .btn-outline-success.active:hover {
-        background-color: #b84600 !important; /* Saibro um pouco mais escuro no hover */
-        border-color: #b84600 !important;
-        color: #ffffff !important;
-      }
-    
-      /* 2. Botão de Contorno / Não Selecionado (Verde Floresta) */
-      .btn-outline-success {
-        color: #1b4d3e !important;
-        border-color: #1b4d3e !important;
-        background-color: transparent !important;
-        font-weight: bold;
-        transition: all 0.2s ease-in-out;
-      }
-      
-      /* Hover no botão não selecionado: vira Verde Floresta antes de ser clicado */
-      .btn-outline-success:hover {
-        background-color: #1b4d3e !important;
-        border-color: #1b4d3e !important;
-        color: #ffffff !important;
-      }
-    
-      /* 3. Badges e Backgrounds de Sucesso */
-      .bg-success {
-        background-color: #1b4d3e !important;
-        color: #ffffff !important;
-      }
-    
-      /* 4. Destaque das Tabelas de Classificados (Fase Inicial e Simulador) */
-      .table-success,
-      tr.table-success td {
-        background-color: rgba(27, 77, 62, 0.12) !important; /* 12% de opacidade do Verde Floresta */
-        color: #1b4d3e !important;
-        --bs-table-accent-bg: transparent !important;
-      }
-      /* Borda lateral sofisticada para a zona de classificação */
-      table tbody tr.table-success td:first-child {
-        border-left: 5px solid #1b4d3e !important;
-      }
-    
-      /* 5. Campos de Seleção e Inputs do Torneio */
-      .form-select.border-success,
-      .form-control.border-success {
-        border-color: #1b4d3e !important;
-      }
-      .form-select:focus,
-      .form-control:focus {
-        box-shadow: 0 0 0 0.25rem rgba(27, 77, 62, 0.25) !important;
-        border-color: #1b4d3e !important;
-      }
-
-      .table thead {
-        background-color: var(--forest-green);
-        color: white;
-      }
-      .table-hover tbody tr:hover {
-        background-color: rgba(211, 84, 0, 0.05);
-      }
-
-      td.table-primary {
-          color: #0a58ca !important; /* Azul mais forte para os números */
-          border-bottom: transparent !important;
-      }
-      
-      /* Garante que o verde dos classificados não suma com o azul dos pontos */
-      tr.table-success td.table-primary {
-          background-color: rgba(13, 110, 253, 0.05) !important;
-      }
-
-      /* Estado Normal: Força o Verde Floresta e remove cinzas padrões do Bootstrap */
-      .nav-pills .nav-link,
-      .btn-outline-clay,
-      .nav-pills .nav-link:not(.active) {
-        color: #1b4d3e !important;
-        border: 2px solid #1b4d3e !important;
-        background-color: transparent !important;
-        font-weight: bold;
-        text-transform: uppercase;
-        transition: all 0.2s ease-in-out;
-        opacity: 1 !important;
-      }
-    
-      /* Estado Hover e Ativo: Força o Laranja Saibro com texto Branco */
-      .nav-pills .nav-link:hover,
-      .btn-outline-clay:hover,
-      .nav-pills .nav-link.active,
-      .btn-outline-clay.active {
-        background-color: #d35400 !important; /* Laranja Saibro */
-        border-color: #d35400 !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 8px rgba(211, 84, 0, 0.2) !important;
-      }
-      /* Badge de destaque */
-      .badge.bg-dark { background-color: var(--forest-green) !important; }
-      
   body
     nav.navbar.navbar-expand-lg.navbar-dark.sticky-top.mb-4.shadow
       .container
         a.navbar-brand.d-flex.align-items-center(href="/matches/ranking") 
           img.me-2(src="/images/logo-nav.png" alt="Logo" style="height: 40px; width: auto;")
-          span.d-none.d-sm-inline RANKING TOP LITORAL NORTE - RS
+          //- Nome escondido entre 992px e 1200px para o menu caber numa linha
+          span.d-none.d-sm-inline.d-lg-none.d-xl-inline RANKING TOP LITORAL NORTE - RS
         
         button.navbar-toggler(type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav")
           span.navbar-toggler-icon

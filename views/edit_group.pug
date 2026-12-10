@@ -4,20 +4,20 @@ block content
   .container.mt-5.mb-5
     .row.justify-content-center
       .col-md-8
-        hd.text-uppercase.fw-bold.mb-4 🔄 Substituição de Atletas nos Grupos
+        hd.text-uppercase.fw-bold.mb-4 #[i.bi.bi-arrow-left-right.me-2(aria-hidden="true")] Substituição de Atletas nos Grupos
 
         //- BARRA DE FILTROS PADRONIZADA
         .card.mb-4.border-0.shadow-sm
           .card-body.bg-white
             .row.g-3.align-items-end
               .col-md-5
-                label.small.text-uppercase.fw-bold.text-muted.mb-1 🏆 Selecione o Torneio
+                label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Selecione o Torneio
                 select#tournamentSelect.form-select.border-success(style="height: 38px;" onchange="updateGroupFilter()")
                   each t in tournaments
                     option(value=t._id.toString() selected=(t._id.toString() === selectedTournament))= t.name
 
               .col-md-7
-                label.small.text-uppercase.fw-bold.text-muted.mb-1 🎾 Categoria / Classe
+                label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Categoria / Classe
                 ul.nav.nav-pills#classTabs(style="height: 38px; display: flex; gap: 0px; border-radius: 6px; overflow: hidden; background-color: #f8f9fa; border: 1px solid #dee2e6;")
                   each cls in CLASSES
                     li(style="flex: 1; display: flex;")
@@ -38,7 +38,7 @@ block content
 
                 //- SELETOR 1: QUEM VAI SAIR DO GRUPO
                 .mb-4
-                  label.small.text-uppercase.fw-bold.text-muted.mb-1 ❌ 1. Selecione o Jogador que vai SAIR desta classe
+                  label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-box-arrow-right.me-1(aria-hidden="true")] 1. Selecione o Jogador que vai SAIR desta classe
                   select#oldPlayerSelect.form-select.border-danger(required style="height: 45px;")
                     option(value="" disabled selected) Escolha o atleta atual...
                     each player in currentPlayers
@@ -47,7 +47,7 @@ block content
 
                 //- SELETOR 2: QUEM VAI ENTRAR NO GRUPO
                 .mb-4
-                  label.small.text-uppercase.fw-bold.text-muted.mb-1.text-success 🔄 2. Selecione o Jogador SUBSTITUTO (Quem vai entrar)
+                  label.small.text-uppercase.fw-bold.text-muted.mb-1.text-success #[i.bi.bi-box-arrow-in-right.me-1(aria-hidden="true")] 2. Selecione o Jogador SUBSTITUTO (Quem vai entrar)
                   select#newPlayerSelect.form-select.border-success(required style="height: 45px;")
                     option(value="" disabled selected) Escolha o novo atleta...
                     each sub in allPlayers

@@ -76,6 +76,11 @@ app.use(session({
   }
 }));
 app.use(express.static(path.join(__dirname, 'public')));
+// Ícones e fontes vindos do npm, servidos localmente (sem depender de CDN)
+const vendor = (pkgPath) => express.static(path.join(__dirname, 'node_modules', pkgPath), { maxAge: '30d' });
+app.use('/vendor/bootstrap-icons', vendor('bootstrap-icons/font'));
+app.use('/vendor/inter', vendor('@fontsource-variable/inter'));
+app.use('/vendor/playfair', vendor('@fontsource/playfair-display'));
 app.use(require('./middleware/sanitizeQuery'));
 app.use(require('./middleware/originCheck'));
 

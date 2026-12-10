@@ -5,12 +5,12 @@ block content
     //- Cabeçalho da Página
     .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-3.mb-4
       div
-        h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") ⚙️ Configurar Chave de Playoffs
+        h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") #[i.bi.bi-diagram-3.me-2(aria-hidden="true")] Configurar Chave de Playoffs
         p.text-muted.small.mb-0 Defina as vagas das 4 Quartas de Final. O restante da chave avançará sozinho.
       
       a.btn.btn-sm.btn-outline-success.d-inline-flex.align-items-center.fw-bold.shadow-sm.text-uppercase(
         href=`/playoffs/matches?tournamentId=${selectedTournament}&class=${selectedClass}`
-        style="height: 38px; color: #1b4d3e; border-color: #1b4d3e; font-size: 0.75rem; letter-spacing: 0.5px;"
+        style="height: 38px; color: var(--rt-green); border-color: var(--rt-green); font-size: 0.75rem; letter-spacing: 0.5px;"
       )
         i.bi.bi-arrow-left.me-2
         | Voltar para a Chave
@@ -24,7 +24,7 @@ block content
       each qNum in [1, 2, 3, 4]
         .card.mb-3.border-0.shadow-sm(style="overflow: hidden;")
           //- Fundo Verde Floresta blindado com linha inferior Laranja Saibro
-          .py-2.px-3(style="background: #1b4d3e !important; border-bottom: 3px solid #d35400 !important;")
+          .py-2.px-3(style="background: var(--rt-green) !important; border-bottom: 3px solid var(--rt-clay) !important;")
             h6.mb-0.fw-bold.small.text-uppercase(style="color: #ffffff !important; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);")= `QUARTAS ${qNum}`
           
           .card-body.bg-white.p-3
@@ -32,7 +32,7 @@ block content
               
               //- Seleção do Atleta 1 (Lado Esquerdo)
               .col-12.col-md-5.p-3.bg-light.rounded.border
-                label.small.text-uppercase.fw-bold.text-muted.mb-2.d-block 👤 Atleta 1
+                label.small.text-uppercase.fw-bold.text-muted.mb-2.d-block #[i.bi.bi-person.me-1(aria-hidden="true")] Atleta 1
                 select.form-select.form-select-sm.border-success(name=`q${qNum}_p1` style="height: 40px;" required)
                   option(value="") Selecione quem ocupa esta vaga...
                   if activeGroups && activeGroups.length > 0
@@ -41,15 +41,15 @@ block content
                       option(value=`${g}-2`) 2º Colocado do Grupo #{g}
                   
                   //- Opções de repescagem unificadas no fim do seletor
-                  option(value="101") 🥇 Melhor 3º Colocado Geral
-                  option(value="102") 🥈 2º Melhor 3º Colocado Geral
+                  option(value="101") Melhor 3º colocado geral
+                  option(value="102") 2º melhor 3º colocado geral
               
               //- Divisor VS
               .col-12.col-md-2.fw-900.text-muted.my-2.my-md-0 VS
 
               //- Seleção do Atleta 2 (Lado Direito)
               .col-12.col-md-5.p-3.bg-light.rounded.border
-                label.small.text-uppercase.fw-bold.text-muted.mb-2.d-block 👤 Atleta 2
+                label.small.text-uppercase.fw-bold.text-muted.mb-2.d-block #[i.bi.bi-person.me-1(aria-hidden="true")] Atleta 2
                 select.form-select.form-select-sm.border-success(name=`q${qNum}_p2` style="height: 40px;" required)
                   option(value="") Selecione quem ocupa esta vaga...
                   if activeGroups && activeGroups.length > 0
@@ -57,8 +57,8 @@ block content
                       option(value=`${g}-1`) 1º Colocado do Grupo #{g}
                       option(value=`${g}-2`) 2º Colocado do Grupo #{g}
                   
-                  option(value="101") 🥇 Melhor 3º Colocado Geral
-                  option(value="102") 🥈 2º Melhor 3º Colocado Geral
+                  option(value="101") Melhor 3º colocado geral
+                  option(value="102") 2º melhor 3º colocado geral
 
       //- Botão de Envio
       .text-end.mt-4

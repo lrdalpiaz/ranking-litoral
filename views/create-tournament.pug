@@ -4,20 +4,20 @@ block content
   style.
     /* Garante que o texto dentro da busca do Tom Select seja visível */
     .ts-control {
-      border-color: #1b4d3e !important;
+      border-color: var(--rt-green) !important;
       padding: 8px !important;
     }
     .ts-dropdown .active {
-      background-color: #d35400 !important; /* Cor de Saibro ao selecionar */
+      background-color: var(--rt-clay) !important; /* Cor de Saibro ao selecionar */
       color: white !important;
     }
     .ts-control .item {
-      background-color: #1b4d3e !important; /* Etiqueta do jogador em Verde */
+      background-color: var(--rt-green) !important; /* Etiqueta do jogador em Verde */
       color: white !important;
       border-radius: 3px !important;
     }
   .container.mt-4
-    h2.fw-bold.mb-4 🏆 Configurar Nova Temporada
+    h2.fw-bold.mb-4 #[i.bi.bi-trophy.me-2(aria-hidden="true")] Configurar Nova Temporada
     form(action="/tournaments/create" method="POST")
       .card.shadow-sm.mb-4
         .card-body
@@ -33,20 +33,20 @@ block content
       each cls in CLASSES
         .card.mb-4.border-0.shadow-sm
           //- Forçamos o fundo verde e a cor do texto para branco total
-          .card-header.d-flex.justify-content-between.align-items-center(style="background-color: #1b4d3e; border-bottom: 3px solid #d35400; padding: 12px 20px;")
+          .card-header.d-flex.justify-content-between.align-items-center(style="background-color: var(--rt-green); border-bottom: 3px solid var(--rt-clay); padding: 12px 20px;")
             
             //- Aqui está a correção: usamos h5 com cor branca forçada
-            h5.mb-0.fw-bold(style="color: #1b4d3e !important; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);") CLASSE #{cls}
+            h5.mb-0.fw-bold(style="color: var(--rt-green) !important; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);") CLASSE #{cls}
             
             div.d-flex.align-items-center
-              label.me-2.small.fw-bold(style="color: #1b4d3e !important;") NÚMERO DE GRUPOS:
+              label.me-2.small.fw-bold(style="color: var(--rt-green) !important;") NÚMERO DE GRUPOS:
               input.form-control.form-control-sm.text-center(
                 type="number" 
                 name=`groupsCount_${cls}` 
                 min="0" 
                 max="8" 
                 value="0" 
-                style="width: 60px; font-weight: 900; color: #1b4d3e; border: 2px solid #d35400;" 
+                style="width: 60px; font-weight: 900; color: var(--rt-green); border: 2px solid var(--rt-clay);" 
                 onchange=`updateGroups('${cls}', this.value)`
               )
           

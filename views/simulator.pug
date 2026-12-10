@@ -4,7 +4,7 @@ block content
   .container.mt-4#main-container(data-tournament=selectedTournament data-class=selectedClass data-group=selectedGroup)
     .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-3.mb-4(data-aos="fade-down")
       div
-        h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") 🧪 Simulador de Resultados
+        h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") #[i.bi.bi-sliders.me-2(aria-hidden="true")] Simulador de Resultados
         p.text-muted.small.mb-0 Projete os resultados restantes e veja a classificação mudar em tempo real.
       
       .d-flex.gap-2.mb-3
@@ -17,7 +17,7 @@ block content
         .row.align-items-end.g-2
           //- Tournament
           .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 🏆 Temporada
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Temporada
             select.form-select.form-select-sm.border-success(style="height: 38px;" onchange=`location.href='/simulator?tournamentId=' + this.value + '&class=${selectedClass}&group=${selectedGroup}'`)
               if tournaments && tournaments.length > 0
                 each t in tournaments
@@ -25,12 +25,12 @@ block content
               else
                 option(disabled) Nenhum torneio encontrado
           .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 🎾 Classe
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Classe
             .btn-group.w-100(style="height: 38px;")
               each c in CLASSES
                 a.btn.btn-sm.d-flex.align-items-center.justify-content-center(href=`/simulator?tournamentId=${selectedTournament}&class=${c}&group=${selectedGroup}` class=(selectedClass == c ? 'btn-success fw-bold' : 'btn-outline-success'))= `${c}`
           .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 👥 Grupo
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-people.me-1(aria-hidden="true")] Grupo
             .btn-group.w-100(style="height: 38px;")
               if groups && groups.length > 0
                 each g in [1, 2, 3, 4]
@@ -92,7 +92,7 @@ block content
         .sticky-top(style="top: 80px; z-index: 1020;")
           .card.shadow-lg.border-0(data-aos="fade-left" data-aos-delay="300")
             .card-header.bg-forest.text-white.py-2
-              h6.mb-0 📊 Classificação Simulada
+              h6.mb-0 #[i.bi.bi-bar-chart-line.me-2(aria-hidden="true")] Classificação Simulada
             .card-body.p-0
               .table-responsive
                 table.table.table-sm.table-hover.mb-0#sim-table(style="font-size: 0.85rem;")

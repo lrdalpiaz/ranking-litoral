@@ -15,7 +15,7 @@ block content
       .col-md-8
         .card.shadow.border-0.mb-4
           .card-header.bg-tennis.text-white.text-center.py-3
-            h4.mb-0.fw-bold 🎾 #{match.played ? 'Alterar resultado' : 'Lançar resultado'}
+            h4.mb-0.fw-bold #[i.bi.bi-pencil-square.me-2(aria-hidden="true")] #{match.played ? 'Alterar resultado' : 'Lançar resultado'}
             if match.isPlayoff
               small.text-uppercase= `Classe ${match.className} — Playoff ${match.playoffKey || ''}`
             else

@@ -6,7 +6,7 @@ block content
       .col-md-6
         .card.border-0.shadow-sm
           .card-header.bg-success.text-white.py-3
-            h5.mb-0.text-uppercase.fw-bold 📝 Cadastrar Novo Jogador
+            h5.mb-0.text-uppercase.fw-bold #[i.bi.bi-person-plus.me-2(aria-hidden="true")] Cadastrar Novo Jogador
           
           .card-body.p-4
             form#registerForm(autocomplete="off")
@@ -21,16 +21,16 @@ block content
                 input#nickname.form-control(type="text" placeholder="Ex: Rodrigo" style="height: 45px;")
               
               .mb-3
-                label.small.text-uppercase.fw-bold.text-muted.mb-1 📱 WhatsApp / Celular (Obrigatório)
+                label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-whatsapp.me-1(aria-hidden="true")] WhatsApp / Celular (Obrigatório)
                 input#phone.form-control(type="text" placeholder="(XX) XXXXX-XXXX" required style="height: 45px;")
               
               .mb-3
-                label.small.text-uppercase.fw-bold.text-muted.mb-1 ✉️ E-mail de Acesso (Obrigatório)
+                label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-envelope.me-1(aria-hidden="true")] E-mail de Acesso (Obrigatório)
                 input#email.form-control(type="email" required placeholder="seu-email@provedor.com" style="height: 45px;")
               
               //- Campo Senha Novo
               .mb-4
-                label.small.text-uppercase.fw-bold.text-muted.mb-1 🔑 Escolha uma Senha (Mínimo 6 dígitos)
+                label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-key.me-1(aria-hidden="true")] Escolha uma Senha (Mínimo 6 dígitos)
                 input#password.form-control(type="password" required placeholder="Crie sua senha de acesso" style="height: 45px;")
 
               button.btn.btn-success.w-100.fw-bold(type="submit" style="height: 45px;")

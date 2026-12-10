@@ -4,12 +4,12 @@ block content
   .container.mt-4#main-container(data-tournament=selectedTournament)
     .d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-3.mb-4(data-aos="fade-down")
       div
-        h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") 📊 Classificação Oficial
+        h2.fw-bold.text-uppercase(style="letter-spacing: 1px;") #[i.bi.bi-bar-chart-line.me-2(aria-hidden="true")] Classificação Oficial
         p.text-muted.small.mb-0 Confira os líderes e a zona de classificação do Litoral Tour
       
       a.btn.btn-sm.btn-outline-success.d-inline-flex.align-items-center.fw-bold.shadow-sm.text-uppercase(
         href=`/simulator?tournamentId=${selectedTournament}`
-        style="height: 38px; color: #1b4d3e; border-color: #1b4d3e; font-size: 0.75rem; letter-spacing: 0.5px;"
+        style="height: 38px; color: var(--rt-green); border-color: var(--rt-green); font-size: 0.75rem; letter-spacing: 0.5px;"
       )
         i.bi.bi-magic.me-2
         | Simular Resultados
@@ -20,7 +20,7 @@ block content
         .row.g-3.align-items-end
           //- Filtro de Torneio / Temporada (33% da largura)
           .col-md-4
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 🏆 Torneio / Temporada
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-trophy.me-1(aria-hidden="true")] Torneio / Temporada
             select.form-select.form-select-sm.border-success(style="height: 38px;" onchange=`location.href='/matches/ranking?tournamentId=' + this.value`)
               if tournaments && tournaments.length > 0
                 each t in tournaments
@@ -30,7 +30,7 @@ block content
           
           //- Filtro de Classes usando Nav-Pills (66% da largura)
           .col-md-8
-            label.small.text-uppercase.fw-bold.text-muted.mb-1 🎾 Classe Classificação
+            label.small.text-uppercase.fw-bold.text-muted.mb-1 #[i.bi.bi-layers.me-1(aria-hidden="true")] Classe Classificação
             //- Contêiner ajustado: removeu o overflow e travou a largura total
             .w-100
               //- display: flex com gap: 0px transforma a lista em uma barra contínua sem quebras
@@ -68,7 +68,7 @@ block content
           if hasData
             each groupNumber in Object.keys(tournamentData[cls]).sort()
               .mb-5
-                h5.fw-bold.text-uppercase.mb-3(style="color: var(--clay-orange); letter-spacing: 0.5px;") 👥 Grupo #{groupNumber}
+                h5.fw-bold.text-uppercase.mb-3(style="color: var(--clay-orange); letter-spacing: 0.5px;") #[i.bi.bi-people.me-2(aria-hidden="true")] Grupo #{groupNumber}
                 .card.shadow-sm.border-0
                   .card-body.p-0
                     .table-responsive
@@ -104,7 +104,7 @@ block content
                                  span= athlete.name
                              
                              //- Coluna de pontos destacada em azul original
-                             td.text-center.align-middle.fw-bold.table-primary(style="background-color: rgba(13, 110, 253, 0.08) !important; color: #0a58ca !important;")= athlete.points
+                             td.text-center.align-middle.fw-bold.table-primary(style="background-color: rgba(var(--rt-clay-rgb), 0.08) !important; color: var(--rt-clay-dark) !important;")= athlete.points
                              
                              td.text-center.align-middle= athlete.wins
 
