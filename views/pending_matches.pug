@@ -108,7 +108,7 @@ block content
                       else if outcome.result === 'not_played'
                         span.badge.bg-secondary 0x0 · não realizado
                       else if outcome.walkover
-                        span.badge.bg-info.text-dark= `WO · vitória de ${outcome.winner === 'p1' ? match.player1Id.name : match.player2Id.name}`
+                        span.badge.bg-info.text-dark.text-wrap.mw-100(style="line-height: 1.35;")= `WO · vitória de ${outcome.winner === 'p1' ? match.player1Id.name : match.player2Id.name}`
                       else
                         .d-flex.justify-content-center.gap-1
                           span.badge.bg-dark= `${match.set1.p1}-${match.set1.p2}`
@@ -170,7 +170,7 @@ block content
       if (!match.played) return '<span class="text-muted">vs</span>';
       const o = ScoreRules.matchOutcome(match);
       if (o.result === 'not_played') return '<span class="badge bg-secondary">0x0 · não realizado</span>';
-      if (o.walkover) return `<span class="badge bg-info text-dark">WO · vitória de ${escapeHtml(o.winner === 'p1' ? name1 : name2)}</span>`;
+      if (o.walkover) return `<span class="badge bg-info text-dark text-wrap mw-100" style="line-height: 1.35;">WO · vitória de ${escapeHtml(o.winner === 'p1' ? name1 : name2)}</span>`;
       const s = (set) => `${Number(set && set.p1) || 0}-${Number(set && set.p2) || 0}`;
       const tb = match.set3 && (match.set3.p1 > 0 || match.set3.p2 > 0) ? `<span class="badge bg-danger">TB:${s(match.set3)}</span>` : '';
       return `<div class="d-flex justify-content-center gap-1"><span class="badge bg-dark">${s(match.set1)}</span><span class="badge bg-dark">${s(match.set2)}</span>${tb}</div>`;
