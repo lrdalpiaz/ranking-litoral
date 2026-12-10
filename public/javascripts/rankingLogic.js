@@ -56,13 +56,11 @@ const calculateStanding = (players, matches) => {
         // usar email
         const tiedEmails = Object.values(stats).filter(p => p.points === a.points).map(p => p.email);
 
-        console.log(tiedEmails);
         // SITUAÇÃO 1: Empate entre 2 (Confronto Direto)
         if (tiedEmails.length === 2) {
             // usar email
             const m = playedMatches.find(m => (tiedEmails.includes(m.player1Id.email) && tiedEmails.includes(m.player2Id.email)));
             if (m) {
-                console.log("Empate:", m);
                 const p1Win = (parseInt(m.set1.p1) > parseInt(m.set1.p2) && parseInt(m.set2.p1) > parseInt(m.set2.p2)) || parseInt(m.set3.p1) > parseInt(m.set3.p2);
                 // user email
                 const winner = p1Win ? m.player1Id.email : m.player2Id.email;

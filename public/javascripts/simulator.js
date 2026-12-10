@@ -106,7 +106,7 @@ function updateSimulation() {
             <div class="d-inline-block text-center me-2" style="width: 20px; flex-shrink: 0;">
               ${idx < 2 ? '<i class="bi bi-check-circle-fill text-success" style="font-size: 0.85rem;"></i>' : ''}
             </div>
-            <span>${p.name}</span>
+            <span>${escapeHtml(p.name)}</span>
           </div>
         </td>
         <td class="text-center align-middle fw-bold table-primary" style="background-color: rgba(13, 110, 253, 0.08) !important; color: #0a58ca !important;">

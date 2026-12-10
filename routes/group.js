@@ -88,8 +88,8 @@ router.post('/admin/substitute-player', async (req, res) => {
             message: `Substituição concluída! Total de ${totalMatchesChange} partidas pendentes alteradas com sucesso.`
         });
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ success: false, error: err.message });
+        console.error('Erro na substituição:', err);
+        res.status(500).json({ success: false, error: 'Erro interno ao substituir o jogador.' });
     }
 });
 

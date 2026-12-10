@@ -56,7 +56,6 @@ router.get('/admin/export-week/:round', async (req, res) => {
 
         const roundNumber = parseInt(req.params.round);
         const { tournamentId } = req.query; // 👈 CAPTURA O TORNEIO ATIVO DA BARRA DE FILTROS
-        console.log("tournamentId", req.query);
         if (!tournamentId) {
             return res.status(400).json({ success: false, error: 'Tournament ID é obrigatório.' });
         }
@@ -110,7 +109,8 @@ router.get('/admin/export-week/:round', async (req, res) => {
 
         res.json({ success: true, bulletin: bulletinData });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        console.error('Erro ao exportar semana:', err);
+        res.status(500).json({ success: false, error: 'Erro interno ao gerar o boletim.' });
     }
 });
 
@@ -122,7 +122,6 @@ router.get('/filter', async (req, res) => {
             className: qClass, 
             groupNumber: parseInt(qGroup) 
         };
-        console.log(query);
         
         // const matches = await Match.find(query).sort({ round: 1 });
         const matches = await Match.find(query)
@@ -137,7 +136,8 @@ router.get('/filter', async (req, res) => {
             user: req.session.userEmail ? { email: req.session.userEmail, phone: req.session.phone, role: req.session.role } : null
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('Erro ao filtrar jogos:', err);
+        res.status(500).json({ error: 'Erro interno ao filtrar jogos.' });
     }
 });
 

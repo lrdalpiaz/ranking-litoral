@@ -17,13 +17,11 @@ router.post('/lock-groups/:tournamentId', async (req, res) => {
             .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
             .populate('player2Id', PLAYER_PUBLIC_FIELDS)
             .lean();
-        console.log("All matches:", allMatches);
         // 2. Busca todas as estruturas de playoffs criadas que ainda não foram jogadas
         const playoffMatches = await Match.find({ tournamentId, isPlayoff: true, played: false })
             .populate('player1Id', PLAYER_PUBLIC_FIELDS) // 👈 Traz os dados de e-mail, apelido e telefone do Player 1
             .populate('player2Id', PLAYER_PUBLIC_FIELDS);
 
-        console.log("Playoff matches:", playoffMatches);
         // Mapeamos os classificados por [Classe][Grupo] = [1º colocado, 2º colocado]
         const standingsCache = {};
 
@@ -51,14 +49,14 @@ router.post('/lock-groups/:tournamentId', async (req, res) => {
                 }
             }
 
-            console.log("Saving playoff matche:", pm);
             // Salva a partida atualizada com os nomes reais no MongoDB
             await pm.save();
         }
 
         res.json({ success: true, message: "Playoffs atualizados com os atletas classificados!" });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        console.error('Erro ao sincronizar playoffs:', err);
+        res.status(500).json({ success: false, error: 'Erro interno ao sincronizar os playoffs.' });
     }
 });
 
@@ -93,7 +91,6 @@ async function getPlayerFromStanding(allMatches, className, groupNumber, positio
             return (b.gFav - b.gAg) - (a.gFav - a.gAg);
         });
 
-        console.log("All third places:", allThirdPlacePlayers);
         // 4. Extrai o melhor (index 0 para código 101) ou o segundo melhor (index 1 para código 102)
         const targetIndex = position === 101 ? 0 : 1;
         const athlete = allThirdPlacePlayers[targetIndex];
@@ -183,7 +180,8 @@ router.post('/create', async (req, res) => {
 
         res.redirect(`/playoffs/matches?tournamentId=${tournamentId}&class=${className}`);
     } catch (err) {
-        res.status(400).send("Erro ao criar confronto de playoff: " + err.message);
+        console.error('Erro ao criar confronto de playoff:', err);
+        res.status(400).send("Erro ao criar confronto de playoff.");
     }
 });
 
@@ -252,7 +250,7 @@ router.post('/setup-bracket', async (req, res) => {
         res.redirect(`/playoffs/matches?tournamentId=${tournamentId}&class=${className}`);
     } catch (err) {
         console.error("Erro detalhado do Mongoose:", err);
-        res.status(500).send("Erro ao montar chave estruturada: " + err.message);
+        res.status(500).send("Erro ao montar chave estruturada.");
     }
 });
 

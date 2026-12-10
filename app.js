@@ -36,6 +36,14 @@ mongoose.connect(mongoURI)
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'pug');
 
+// JSON seguro para embutir em <script> nas views (!{safeJson(x)}): impede fechar a tag com </script>
+app.locals.safeJson = (value) => JSON.stringify(value ?? null)
+  .replace(/</g, '\\u003c')
+  .replace(/>/g, '\\u003e')
+  .replace(/&/g, '\\u0026')
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029');
+
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -57,6 +65,8 @@ app.use(session({
   }
 }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(require('./middleware/sanitizeQuery'));
+app.use(require('./middleware/originCheck'));
 
 app.use((req, res, next) => {
   if (req.session.userId) {
@@ -89,12 +99,17 @@ app.use(function(req, res, next) {
 
 // error handler
 app.use(function(err, req, res, next) {
-  // set locals, only providing error in development
-  res.locals.message = err.message;
-  res.locals.error = req.app.get('env') === 'development' ? err : {};
+  const status = err.status || 500;
+  // Detalhes (mensagem interna e stack trace) só quando NODE_ENV=development estiver definido
+  // explicitamente. Sem NODE_ENV, o Express assume "development", por isso não usamos app.get('env').
+  const showDetails = process.env.NODE_ENV === 'development';
+  if (status >= 500) console.error(err);
+
+  res.locals.message = status < 500 || showDetails ? err.message : 'Erro interno do servidor.';
+  res.locals.error = showDetails ? err : { status };
 
   // render the error page
-  res.status(err.status || 500);
+  res.status(status);
   res.render('error');
 });
 

@@ -1,5 +1,6 @@
 var express = require('express');
-const User = require('../models/User'); // Ajuste o caminho se necessário
+const User = require('../models/User');
+const { passwordChangeLimiter } = require('../middleware/rateLimits');
 var router = express.Router();
 
 router.get('/', async (req, res) => {
@@ -68,7 +69,7 @@ router.post('/update-profile', async (req, res) => {
 // -------------------------------------------------------------------------
 // ROTA B: ALTERAÇÃO SEGURA DE SENHA
 // -------------------------------------------------------------------------
-router.post('/change-password', async (req, res) => {
+router.post('/change-password', passwordChangeLimiter, async (req, res) => {
     try {
         if (!req.session || !req.session.userId) {
             return res.status(401).json({ success: false, error: 'Não autorizado.' });

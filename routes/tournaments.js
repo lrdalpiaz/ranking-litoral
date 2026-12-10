@@ -83,7 +83,8 @@ router.post('/create', requireAdmin, async (req, res) => {
         }
         res.status(200).json({ success: true });
     } catch (err) {
-        res.status(400).json({ success: false, error: err.message });
+        console.error('Erro ao criar torneio:', err);
+        res.status(400).json({ success: false, error: 'Não foi possível criar o torneio. Verifique os dados.' });
     }
 });
 

@@ -109,7 +109,7 @@ block content
 
     script.
       // Passa a lista de jogadores do banco para o JavaScript
-      const allPlayers = !{JSON.stringify(players)};
+      const allPlayers = !{safeJson(players)};
 
       function updateGroups(cls, count) {
         const container = document.getElementById(`groups-container-${cls}`);
@@ -125,7 +125,7 @@ block content
           groupDiv.className = 'col-md-6 mb-4';
           
           const selectId = `select-${cls}-${i}`;
-          let options = allPlayers.map(p => `<option value="${p.email}">${p.name} (${p.email})</option>`).join('');
+          let options = allPlayers.map(p => `<option value="${escapeHtml(p.email)}">${escapeHtml(p.name)} (${escapeHtml(p.email)})</option>`).join('');
           
           groupDiv.innerHTML = `
             <label class="fw-bold small mb-1">Grupo ${i}</label>

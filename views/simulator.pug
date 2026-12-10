@@ -112,7 +112,7 @@ block content
 
   //- MOTOR DE CÁLCULO E EVENTOS
   script.
-    window.initialMatches = !{JSON.stringify(matches || [])};
+    window.initialMatches = !{safeJson(matches || [])};
     window.players = [...new Set(window.initialMatches.flatMap(m => [m.player1Id, m.player2Id]))].filter(Boolean);
   
   //- Carrega os scripts externos sem risco de quebras sintáticas do Pug

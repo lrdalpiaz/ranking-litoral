@@ -1,5 +1,6 @@
 var express = require('express');
 const User = require('../models/User');
+const { loginLimiter } = require('../middleware/rateLimits');
 var router = express.Router();
 
 router.get('/login', (req, res) => {
@@ -14,7 +15,7 @@ router.get('/logout', (req, res) => {
 // Senha padrão antiga (usada pelo seed). Contas que ainda a usam precisam de redefinição pelo admin.
 const LEGACY_DEFAULT_PASSWORD = '123456';
 
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const genericError = 'E-mail ou senha incorretos.';
   try {
       const { email, password } = req.body;

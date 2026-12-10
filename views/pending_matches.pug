@@ -137,7 +137,7 @@ block content
                   if canEdit
                     button.btn.btn-sm.w-100(
                       class=match.played ? 'btn-outline-secondary' : 'btn-success'
-                      onclick=`enableInlineEdit('${match._id}', ${JSON.stringify(match)})`
+                      onclick=`enableInlineEdit('${match._id}', ${JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3 })})`
                     )
                       i.bi.bi-pencil-square.me-1
                       span= match.played ? 'Alterar' : 'Salvar'
@@ -399,7 +399,7 @@ block content
 
                           <!-- JOGADOR 1: Adicionado alinhamento d-flex e variável do link -->
                           <div class="col-12 col-md-3 mb-2 mb-md-0 d-flex align-items-center justify-content-center gap-1">
-                            <span class="fw-bold text-uppercase small">${match.player1Id.name}</span>
+                            <span class="fw-bold text-uppercase small">${escapeHtml(match.player1Id.name)}</span>
                             ${linkP1}
                           </div>
 
@@ -409,7 +409,7 @@ block content
 
                           <!-- JOGADOR 2: Adicionado alinhamento d-flex e variável do link -->
                           <div class="col-12 col-md-3 mt-2 mt-md-0 d-flex align-items-center justify-content-center gap-1">
-                            <span class="fw-bold text-uppercase small">${match.player2Id.name}</span>
+                            <span class="fw-bold text-uppercase small">${escapeHtml(match.player2Id.name)}</span>
                             ${linkP2}
                           </div>
                         </div>
@@ -418,7 +418,7 @@ block content
                       <div class="col-md-2 text-end" id="action-container-${match._id}">
                          ${canEdit ? `
                              <button class="btn btn-sm w-100 ${match.played ? 'btn-outline-secondary' : 'btn-success'}"
-                                     onclick='enableInlineEdit("${match._id}", ${JSON.stringify(match)})'>
+                                     onclick='enableInlineEdit("${match._id}", ${escapeHtml(JSON.stringify({ set1: match.set1, set2: match.set2, set3: match.set3 }))})'>
                                  <i class="bi bi-pencil-square me-1"></i>
                                  ${match.played ? 'Alterar' : 'Salvar'}
                              </button>

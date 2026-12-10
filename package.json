@@ -15,15 +15,16 @@
     "aos": "^2.3.4",
     "bcryptjs": "^3.0.3",
     "connect-mongo": "^6.0.0",
-    "cookie-parser": "~1.4.4",
-    "debug": "~2.6.9",
-    "dotenv": "^17.4.1",
-    "express": "~4.16.1",
+    "cookie-parser": "^1.4.7",
+    "debug": "^4.4.3",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
-    "http-errors": "~1.6.3",
-    "mongoose": "^9.4.1",
-    "morgan": "~1.9.1",
-    "pug": "2.0.0-beta11"
+    "http-errors": "^2.0.1",
+    "mongoose": "^9.13.4",
+    "morgan": "^1.12.1",
+    "pug": "^3.0.4"
   },
   "engines": {
     "node": ">=20.19.0"
